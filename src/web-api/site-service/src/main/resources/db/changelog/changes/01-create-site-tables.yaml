@@ -1,0 +1,44 @@
+databaseChangeLog:
+  - changeSet:
+      id: 001-create-construction-site
+      author: bricklayers
+      changes:
+        - createTable:
+            tableName: construction_site
+            columns:
+              - column: { name: id, type: UUID, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: name, type: VARCHAR(200), constraints: { nullable: false } }
+              - column: { name: address, type: VARCHAR(300), constraints: { nullable: false } }
+              - column: { name: status, type: VARCHAR(20), constraints: { nullable: false } }
+              - column: { name: company_id, type: UUID }
+              - column: { name: foreman_id, type: UUID, constraints: { nullable: false } }
+              - column: { name: foreman_name, type: VARCHAR(250), constraints: { nullable: false } }
+              - column: { name: foreman_email, type: VARCHAR(255), constraints: { nullable: false } }
+              - column: { name: created_at, type: TIMESTAMP, constraints: { nullable: false } }
+              - column: { name: updated_at, type: TIMESTAMP, constraints: { nullable: false } }
+        - createIndex:
+            tableName: construction_site
+            indexName: idx_construction_site_company
+            columns:
+              - column: { name: company_id }
+
+  - changeSet:
+      id: 002-create-outbox-event
+      author: bricklayers
+      comment: >
+        Lab 8 transactional outbox: written in the same transaction as the business change, relayed to RabbitMQ
+        after commit. published_at IS NULL means "not sent yet".
+      changes:
+        - createTable:
+            tableName: outbox_event
+            columns:
+              - column: { name: id, type: UUID, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: routing_key, type: VARCHAR(100), constraints: { nullable: false } }
+              - column: { name: payload, type: TEXT, constraints: { nullable: false } }
+              - column: { name: created_at, type: TIMESTAMP, constraints: { nullable: false } }
+              - column: { name: published_at, type: TIMESTAMP }
+        - createIndex:
+            tableName: outbox_event
+            indexName: idx_outbox_event_created
+            columns:
+              - column: { name: created_at }

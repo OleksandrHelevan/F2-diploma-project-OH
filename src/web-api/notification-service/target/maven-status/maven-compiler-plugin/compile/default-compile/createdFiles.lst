@@ -1,3 +1,4 @@
+com\bricklayers\notificationservice\messaging\SiteEventHandler.class
 com\bricklayers\notificationservice\async\AsyncConfig.class
 com\bricklayers\notificationservice\notification\NotificationTemplates$Rendered.class
 com\bricklayers\notificationservice\notification\NotificationService$1.class
@@ -17,6 +18,7 @@ com\bricklayers\notificationservice\notification\NotificationService$Accepted.cl
 com\bricklayers\notificationservice\controller\NotificationController.class
 com\bricklayers\notificationservice\notification\NotificationDelivery.class
 com\bricklayers\notificationservice\notification\NotificationDispatcher.class
+com\bricklayers\notificationservice\messaging\SiteEventListener.class
 com\bricklayers\notificationservice\scheduling\NotificationRetentionJob.class
 com\bricklayers\notificationservice\scheduling\QuartzJobsConfig.class
 com\bricklayers\notificationservice\notification\NotificationRetryService.class
@@ -26,9 +28,11 @@ com\bricklayers\notificationservice\notification\NotificationRetentionService.cl
 com\bricklayers\notificationservice\notification\NotificationRetryService$RetrySummary.class
 com\bricklayers\notificationservice\notification\NotificationTemplates$1.class
 com\bricklayers\notificationservice\scheduling\QuartzTimeZones.class
+com\bricklayers\notificationservice\messaging\SiteEventTopology.class
 com\bricklayers\notificationservice\NotificationServiceApplication.class
 com\bricklayers\notificationservice\notification\NotificationOutbox.class
 com\bricklayers\notificationservice\notification\NotificationOutbox$NotificationOutboxBuilder.class
+com\bricklayers\notificationservice\messaging\SiteEventHandler$1.class
 com\bricklayers\notificationservice\async\AsyncConfig$AsyncExecutorSettings.class
 com\bricklayers\notificationservice\notification\NotificationOutboxRepository.class
 com\bricklayers\notificationservice\async\LoggingAsyncExceptionHandler.class

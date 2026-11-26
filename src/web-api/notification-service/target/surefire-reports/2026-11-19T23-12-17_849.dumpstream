@@ -1,0 +1,5 @@
+# Created at 2026-11-19T23:13:00.210
+Boot Manifest-JAR contains absolute paths in classpath 'D:\F2-diploma-project\src\web-api\notification-service\target\test-classes'
+Hint: <argLine>-Djdk.net.URLClassPath.disableClassPathURLCheck=true</argLine>
+'other' has different root
+

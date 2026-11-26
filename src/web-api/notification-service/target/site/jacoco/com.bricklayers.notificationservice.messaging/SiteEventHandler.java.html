@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="uk"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SiteEventHandler.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">notification-service</a> &gt; <a href="index.source.html" class="el_package">com.bricklayers.notificationservice.messaging</a> &gt; <span class="el_source">SiteEventHandler.java</span></div><h1>SiteEventHandler.java</h1><pre class="source lang-java linenums">package com.bricklayers.notificationservice.messaging;
+
+import com.bricklayers.common.events.SiteEvent;
+import com.bricklayers.common.notification.NotificationRequest;
+import com.bricklayers.common.notification.NotificationType;
+import com.bricklayers.notificationservice.notification.NotificationService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+
+import java.util.HashMap;
+import java.util.Map;
+
+<span class="fc" id="L14">@Slf4j</span>
+@Component
+@RequiredArgsConstructor
+public class SiteEventHandler {
+    private final NotificationService notifications;
+
+    public NotificationService.Accepted handle(SiteEvent event) {
+<span class="fc" id="L21">        NotificationRequest request = toRequest(event);</span>
+<span class="fc" id="L22">        NotificationService.Accepted accepted = notifications.accept(request);</span>
+<span class="fc bfc" id="L23" title="All 2 branches covered.">        if (accepted.duplicate()) {</span>
+<span class="fc" id="L24">            log.info(&quot;Site event {} ({}) was already processed; redelivery ignored&quot;, event.eventId(), event.type());</span>
+        } else {
+<span class="fc" id="L26">            log.info(&quot;Site event {} ({}) turned into a notification for {}&quot;, event.eventId(), event.type(),</span>
+<span class="fc" id="L27">                    event.foremanEmail());</span>
+        }
+<span class="fc" id="L29">        return accepted;</span>
+    }
+
+    static NotificationRequest toRequest(SiteEvent event) {
+<span class="pc bpc" id="L33" title="2 of 6 branches missed.">        if (event.eventId() == null || event.type() == null || event.foremanEmail() == null</span>
+<span class="fc bfc" id="L34" title="All 2 branches covered.">                || event.foremanEmail().isBlank()) {</span>
+<span class="fc" id="L35">            throw new IllegalArgumentException(&quot;Site event is missing eventId, type or foremanEmail: &quot; + event);</span>
+        }
+<span class="fc" id="L37">        Map&lt;String, String&gt; params = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L38">        put(params, &quot;siteName&quot;, event.siteName());</span>
+<span class="fc" id="L39">        put(params, &quot;address&quot;, event.address());</span>
+<span class="fc" id="L40">        put(params, &quot;status&quot;, event.status());</span>
+<span class="fc" id="L41">        put(params, &quot;previousStatus&quot;, event.previousStatus());</span>
+<span class="fc" id="L42">        put(params, &quot;foremanName&quot;, event.foremanName());</span>
+<span class="fc" id="L43">        put(params, &quot;previousForemanName&quot;, event.previousForemanName());</span>
+<span class="fc bfc" id="L44" title="All 3 branches covered.">        NotificationType type = switch (event.type()) {</span>
+<span class="fc" id="L45">            case SITE_REGISTERED -&gt; NotificationType.SITE_REGISTERED;</span>
+<span class="fc" id="L46">            case SITE_STATUS_CHANGED -&gt; NotificationType.SITE_STATUS_CHANGED;</span>
+<span class="fc" id="L47">            case FOREMAN_REASSIGNED -&gt; NotificationType.FOREMAN_REASSIGNED;</span>
+        };
+<span class="fc" id="L49">        return new NotificationRequest(event.eventId(), type, event.foremanEmail(), params);</span>
+    }
+
+    private static void put(Map&lt;String, String&gt; params, String key, String value) {
+<span class="pc bpc" id="L53" title="1 of 2 branches missed.">        if (value != null) {</span>
+<span class="fc" id="L54">            params.put(key, value);</span>
+        }
+<span class="fc" id="L56">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

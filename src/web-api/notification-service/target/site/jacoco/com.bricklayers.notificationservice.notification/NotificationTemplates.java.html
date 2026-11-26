@@ -13,27 +13,39 @@ import java.util.Map;
 
     public Rendered render(NotificationRequest request) {
 <span class="pc bpc" id="L15" title="1 of 2 branches missed.">        Map&lt;String, String&gt; params = request.params() == null ? Map.of() : request.params();</span>
-<span class="fc bfc" id="L16" title="All 2 branches covered.">        return switch (request.type()) {</span>
+<span class="fc bfc" id="L16" title="All 5 branches covered.">        return switch (request.type()) {</span>
 <span class="fc" id="L17">            case WELCOME -&gt; new Rendered(&quot;Welcome to Bricklayers&quot;,</span>
 <span class="fc" id="L18">                    &quot;Hello &quot; + param(params, &quot;displayName&quot;) + &quot;,\n\nan account '&quot; + param(params, &quot;username&quot;)</span>
 <span class="fc" id="L19">                            + &quot;' was created for you with the role &quot; + param(params, &quot;role&quot;) + &quot;.\n&quot;);</span>
 <span class="fc" id="L20">            case ACCOUNT_CHANGED -&gt; new Rendered(&quot;Your Bricklayers account was updated&quot;,</span>
 <span class="fc" id="L21">                    &quot;Hello &quot; + param(params, &quot;displayName&quot;) + &quot;,\n\nan administrator updated your account. &quot;</span>
 <span class="fc" id="L22">                            + roleLine(params) + &quot;\nAccount active: &quot; + param(params, &quot;active&quot;) + &quot;\n&quot;);</span>
+<span class="fc" id="L23">            case SITE_REGISTERED -&gt; new Rendered(&quot;New construction site: &quot; + param(params, &quot;siteName&quot;),</span>
+<span class="fc" id="L24">                    &quot;Hello &quot; + param(params, &quot;foremanName&quot;) + &quot;,\n\nyou were assigned as foreman of the new site '&quot;</span>
+<span class="fc" id="L25">                            + param(params, &quot;siteName&quot;) + &quot;' (&quot; + param(params, &quot;address&quot;) + &quot;).\nStatus: &quot;</span>
+<span class="fc" id="L26">                            + param(params, &quot;status&quot;) + &quot;\n&quot;);</span>
+<span class="fc" id="L27">            case SITE_STATUS_CHANGED -&gt; new Rendered(&quot;Site status changed: &quot; + param(params, &quot;siteName&quot;),</span>
+<span class="fc" id="L28">                    &quot;Hello &quot; + param(params, &quot;foremanName&quot;) + &quot;,\n\nthe status of the site '&quot;</span>
+<span class="fc" id="L29">                            + param(params, &quot;siteName&quot;) + &quot;' changed from &quot; + param(params, &quot;previousStatus&quot;)</span>
+<span class="fc" id="L30">                            + &quot; to &quot; + param(params, &quot;status&quot;) + &quot;.\n&quot;);</span>
+<span class="fc" id="L31">            case FOREMAN_REASSIGNED -&gt; new Rendered(&quot;You are now foreman of &quot; + param(params, &quot;siteName&quot;),</span>
+<span class="fc" id="L32">                    &quot;Hello &quot; + param(params, &quot;foremanName&quot;) + &quot;,\n\nthe site '&quot; + param(params, &quot;siteName&quot;)</span>
+<span class="fc" id="L33">                            + &quot;' (&quot; + param(params, &quot;address&quot;) + &quot;) was handed over to you by &quot;</span>
+<span class="fc" id="L34">                            + param(params, &quot;previousForemanName&quot;) + &quot;.\nStatus: &quot; + param(params, &quot;status&quot;) + &quot;\n&quot;);</span>
         };
     }
 
     private static String roleLine(Map&lt;String, String&gt; params) {
-<span class="fc" id="L27">        String role = param(params, &quot;role&quot;);</span>
-<span class="fc" id="L28">        String previousRole = params.get(&quot;previousRole&quot;);</span>
-<span class="pc bpc" id="L29" title="1 of 4 branches missed.">        return previousRole == null || previousRole.equals(role)</span>
-<span class="fc" id="L30">                ? &quot;Your role is &quot; + role + &quot;.&quot;</span>
-<span class="fc" id="L31">                : &quot;Your role changed from &quot; + previousRole + &quot; to &quot; + role + &quot;.&quot;;</span>
+<span class="fc" id="L39">        String role = param(params, &quot;role&quot;);</span>
+<span class="fc" id="L40">        String previousRole = params.get(&quot;previousRole&quot;);</span>
+<span class="pc bpc" id="L41" title="1 of 4 branches missed.">        return previousRole == null || previousRole.equals(role)</span>
+<span class="fc" id="L42">                ? &quot;Your role is &quot; + role + &quot;.&quot;</span>
+<span class="fc" id="L43">                : &quot;Your role changed from &quot; + previousRole + &quot; to &quot; + role + &quot;.&quot;;</span>
     }
 
     private static String param(Map&lt;String, String&gt; params, String key) {
-<span class="fc" id="L35">        String value = params.get(key);</span>
-<span class="pc bpc" id="L36" title="1 of 4 branches missed.">        return value == null || value.isBlank() ? &quot;-&quot; : value;</span>
+<span class="fc" id="L47">        String value = params.get(key);</span>
+<span class="pc bpc" id="L48" title="1 of 4 branches missed.">        return value == null || value.isBlank() ? &quot;-&quot; : value;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

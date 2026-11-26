@@ -23,6 +23,23 @@ services:
     ports:
       - "8086"
 
+  site-service:
+    ports:
+      - "8087"
+
+  rabbitmq:
+    ports:
+      - "${RABBITMQ_PORT:-5672}:5672"
+      - "${RABBITMQ_UI_PORT:-15672}:15672"
+
+  sites-db-a:
+    ports:
+      - "${SITES_DB_PORT:-5437}:5432"
+
+  sites-db-b:
+    ports:
+      - "${SITES_DB_B_PORT:-5438}:5432"
+
   notifications-db:
     ports:
       - "${NOTIFICATIONS_DB_PORT:-5435}:5432"

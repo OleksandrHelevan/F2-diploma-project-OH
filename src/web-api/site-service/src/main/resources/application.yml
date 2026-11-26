@@ -1,0 +1,77 @@
+spring:
+  application:
+    name: site-service
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+  liquibase:
+    enabled: false
+
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:bricklayers}
+    password: ${RABBITMQ_PASSWORD:bricklayers}
+    connection-timeout: 2s
+    publisher-confirm-type: correlated
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${keycloak.issuer-uri}
+          jwk-set-uri: ${keycloak.jwk-set-uri}
+
+springdoc:
+  api-docs:
+    path: /site-service/v3/api-docs
+  swagger-ui:
+    path: /site-service/swagger-ui.html
+    oauth:
+      client-id: bricklayers-web-app
+      use-pkce-with-authorization-code-grant: true
+
+server:
+  port: ${SERVER_PORT:8087}
+  shutdown: graceful
+
+app:
+  instance-id: ${INSTANCE_ID:${HOSTNAME:}}
+  lab:
+    endpoints: ${LAB_ENDPOINTS:false}
+  sharding:
+    key: ${SHARD_KEY:company}
+    mapping: ${SHARD_MAPPING:consistent}
+    active-shards: ${SHARD_COUNT:2}
+    shards:
+      - name: shard-a
+        url: ${SHARD_A_URL:jdbc:postgresql://localhost:5437/sites_db}
+        username: ${SHARD_A_USER:sites_service}
+        password: ${SHARD_A_PASSWORD:sites_password}
+        pool-size: ${SHARD_POOL_SIZE:10}
+      - name: shard-b
+        url: ${SHARD_B_URL:jdbc:postgresql://localhost:5438/sites_db}
+        username: ${SHARD_B_USER:sites_service}
+        password: ${SHARD_B_PASSWORD:sites_password}
+        pool-size: ${SHARD_POOL_SIZE:10}
+  outbox:
+    relay-enabled: ${OUTBOX_RELAY_ENABLED:true}
+    relay-interval: ${OUTBOX_RELAY_INTERVAL:500ms}
+    batch-size: 50
+
+users:
+  client: ${USERS_CLIENT:http}
+  rest:
+    url: ${USER_SERVICE_URL:http://localhost:8081}
+  grpc:
+    target: ${USER_SERVICE_GRPC_TARGET:localhost:9081}
+  timeout:
+    connect: ${USERS_CONNECT_TIMEOUT:1s}
+    read: ${USERS_READ_TIMEOUT:2s}
+
+keycloak:
+  issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8084/realms/bricklayers}
+  jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8084/realms/bricklayers/protocol/openid-connect/certs}

@@ -30,6 +30,8 @@
         <lombok-mapstruct-binding.version>0.2.0</lombok-mapstruct-binding.version>
         <spring-cloud.version>2025.1.2</spring-cloud.version>
         <springdoc.version>3.0.3</springdoc.version>
+        <protoc.version>${protobuf-java.version}</protoc.version>
+        <protobuf-plugin.version>5.1.12</protobuf-plugin.version>
         <jacoco.version>0.8.14</jacoco.version>
         <jacoco.minimum.coverage>0.60</jacoco.minimum.coverage>
     </properties>
@@ -103,6 +105,29 @@
                     </configuration>
                 </plugin>
                 <plugin>
+                    <groupId>io.github.ascopes</groupId>
+                    <artifactId>protobuf-maven-plugin</artifactId>
+                    <version>${protobuf-plugin.version}</version>
+                    <configuration>
+                        <protoc>${protoc.version}</protoc>
+                        <binaryMavenPlugins>
+                            <binaryMavenPlugin>
+                                <groupId>io.grpc</groupId>
+                                <artifactId>protoc-gen-grpc-java</artifactId>
+                                <version>${grpc-java.version}</version>
+                                <options>@generated=omit</options>
+                            </binaryMavenPlugin>
+                        </binaryMavenPlugins>
+                    </configuration>
+                    <executions>
+                        <execution>
+                            <goals>
+                                <goal>generate</goal>
+                            </goals>
+                        </execution>
+                    </executions>
+                </plugin>
+                <plugin>
                     <groupId>org.jacoco</groupId>
                     <artifactId>jacoco-maven-plugin</artifactId>
                     <version>${jacoco.version}</version>
@@ -150,4 +175,18 @@
             </plugins>
         </pluginManagement>
     </build>
+
+    <profiles>
+        <profile>
+            <id>site-service</id>
+            <activation>
+                <file>
+                    <exists>${basedir}/site-service/pom.xml</exists>
+                </file>
+            </activation>
+            <modules>
+                <module>site-service</module>
+            </modules>
+        </profile>
+    </profiles>
 </project>

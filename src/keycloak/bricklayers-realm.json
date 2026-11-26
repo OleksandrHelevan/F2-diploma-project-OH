@@ -49,6 +49,16 @@
             "id.token.claim": "false",
             "access.token.claim": "true"
           }
+        },
+        {
+          "name": "site-service audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "site-service",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
         }
       ],
       "defaultClientScopes": ["web-origins", "acr", "basic", "profile", "roles", "email"]
@@ -136,6 +146,18 @@
       "fullScopeAllowed": true
     },
     {
+      "clientId": "site-service",
+      "name": "site-service",
+      "enabled": true,
+      "publicClient": false,
+      "bearerOnly": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "protocol": "openid-connect",
+      "fullScopeAllowed": true
+    },
+    {
       "clientId": "notification-service",
       "name": "notification-service",
       "enabled": true,
@@ -157,6 +179,7 @@
         "http://localhost:8080/user-service/swagger-ui/oauth2-redirect.html",
         "http://localhost:8080/chat-service/swagger-ui/oauth2-redirect.html",
         "http://localhost:8080/notification-service/swagger-ui/oauth2-redirect.html",
+        "http://localhost:8080/site-service/swagger-ui/oauth2-redirect.html",
         "http://localhost:8085/oauth2-redirect.html"
       ],
       "webOrigins": [
@@ -196,6 +219,16 @@
           "protocolMapper": "oidc-audience-mapper",
           "config": {
             "included.client.audience": "notification-service",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "site-service audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "site-service",
             "id.token.claim": "false",
             "access.token.claim": "true"
           }
@@ -285,6 +318,24 @@
         {
           "type": "password",
           "value": "foreman",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "7d1e5c0a-3b8f-4f6e-a1c2-9e4b6d2f8a31",
+      "username": "foreman2",
+      "enabled": true,
+      "email": "foreman2@bricklayers.local",
+      "emailVerified": true,
+      "firstName": "Andrii",
+      "lastName": "Prorab",
+      "attributes": { "companyId": ["5f0c8f3e-6d2a-4b7e-9c41-2a7d3e8b1c05"] },
+      "realmRoles": ["FOREMAN"],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "foreman2",
           "temporary": false
         }
       ]

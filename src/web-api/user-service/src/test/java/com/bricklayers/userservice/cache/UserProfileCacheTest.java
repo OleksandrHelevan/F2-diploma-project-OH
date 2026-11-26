@@ -120,6 +120,42 @@ class UserProfileCacheTest {
     }
 
     @Test
+    void circuitOpensOnlyAfterTheThresholdOfConsecutiveFailures() {
+        CacheSettings settings = new CacheSettings(true, 300, CacheSettings.Protection.NONE, 10, 0, 5000, 3000, 30, 0, 3);
+        UserProfileCache breaker = new UserProfileCache(redis, json, settings, new CacheStats(), null, Duration.ofMinutes(1));
+        when(redis.opsForValue()).thenReturn(values);
+        when(values.get(anyString())).thenThrow(new RedisConnectionFailureException("slow"));
+
+        breaker.byId(userId, database);
+        breaker.byId(userId, database);
+        verify(values, times(2)).get(anyString());
+
+        breaker.byId(userId, database);
+        breaker.byId(userId, database);
+
+        verify(values, times(3)).get(anyString());
+        assertThat(databaseReads).hasValue(4);
+    }
+
+    @Test
+    void aSuccessfulRedisCallResetsTheFailureCount() {
+        CacheSettings settings = new CacheSettings(true, 300, CacheSettings.Protection.NONE, 10, 0, 5000, 3000, 30, 0, 2);
+        UserProfileCache breaker = new UserProfileCache(redis, json, settings, new CacheStats(), null, Duration.ofMinutes(1));
+        when(redis.opsForValue()).thenReturn(values);
+        when(values.get(anyString()))
+                .thenThrow(new RedisConnectionFailureException("slow"))
+                .thenReturn(null)
+                .thenThrow(new RedisConnectionFailureException("slow"))
+                .thenReturn(null);
+
+        for (int i = 0; i < 4; i++) {
+            breaker.byId(userId, database);
+        }
+
+        verify(values, times(4)).get(anyString());
+    }
+
+    @Test
     void readsUseRedisAgainAfterRetryInterval() {
         UserProfileCache breaker = new UserProfileCache(redis, json, true, 300, Duration.ZERO);
         when(redis.opsForValue()).thenReturn(values);

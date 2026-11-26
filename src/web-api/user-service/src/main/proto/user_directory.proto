@@ -1,0 +1,25 @@
+syntax = "proto3";
+
+package bricklayers.users.v1;
+
+option java_multiple_files = true;
+option java_package = "com.bricklayers.grpc.users";
+
+service UserDirectory {
+  rpc GetUser (GetUserRequest) returns (GetUserReply);
+}
+
+message GetUserRequest {
+  string user_id = 1;
+}
+
+message GetUserReply {
+  string id = 1;
+  string username = 2;
+  string email = 3;
+  string first_name = 4;
+  string last_name = 5;
+  string role = 6;
+  string company_id = 7;
+  bool active = 8;
+}

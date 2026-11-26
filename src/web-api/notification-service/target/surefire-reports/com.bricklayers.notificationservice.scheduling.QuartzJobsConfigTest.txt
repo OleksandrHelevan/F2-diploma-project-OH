@@ -1,4 +1,4 @@
 -------------------------------------------------------------------------------
 Test set: com.bricklayers.notificationservice.scheduling.QuartzJobsConfigTest
 -------------------------------------------------------------------------------
-Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.160 s -- in com.bricklayers.notificationservice.scheduling.QuartzJobsConfigTest
+Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.719 s -- in com.bricklayers.notificationservice.scheduling.QuartzJobsConfigTest

@@ -1,6 +1,7 @@
 D:\F2-diploma-project\src\web-api\notification-service\src\test\java\com\bricklayers\notificationservice\async\AsyncProcessingTest.java
 D:\F2-diploma-project\src\web-api\notification-service\src\test\java\com\bricklayers\notificationservice\async\ExecutorSaturationTest.java
 D:\F2-diploma-project\src\web-api\notification-service\src\test\java\com\bricklayers\notificationservice\config\SecurityConfigTest.java
+D:\F2-diploma-project\src\web-api\notification-service\src\test\java\com\bricklayers\notificationservice\messaging\SiteEventHandlerTest.java
 D:\F2-diploma-project\src\web-api\notification-service\src\test\java\com\bricklayers\notificationservice\notification\NotificationTemplatesTest.java
 D:\F2-diploma-project\src\web-api\notification-service\src\test\java\com\bricklayers\notificationservice\scheduling\QuartzJobsConfigTest.java
 D:\F2-diploma-project\src\web-api\notification-service\src\test\java\com\bricklayers\notificationservice\scheduling\QuartzJobsTest.java

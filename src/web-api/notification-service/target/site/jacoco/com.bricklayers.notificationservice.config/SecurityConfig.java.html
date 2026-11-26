@@ -21,7 +21,7 @@ import java.util.Collection;
 import java.util.Map;
 
 @Configuration
-<span class="nc" id="L24">public class SecurityConfig {</span>
+<span class="fc" id="L24">public class SecurityConfig {</span>
 
     static final String AUDIENCE = &quot;notification-service&quot;;
     /** Keycloak client whose service account (user-service) hands e-mails over after commit. */
@@ -31,20 +31,20 @@ import java.util.Map;
 
     @Bean
     SecurityFilterChain notificationSecurityFilterChain(HttpSecurity http) throws Exception {
-<span class="nc" id="L34">        http</span>
-<span class="nc" id="L35">                .csrf(csrf -&gt; csrf.disable())</span>
-<span class="nc" id="L36">                .sessionManagement(session -&gt; session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))</span>
-<span class="nc" id="L37">                .authorizeHttpRequests(authorize -&gt; authorize</span>
-<span class="nc" id="L38">                        .requestMatchers(&quot;/health&quot;, &quot;/error&quot;,</span>
+<span class="fc" id="L34">        http</span>
+<span class="fc" id="L35">                .csrf(csrf -&gt; csrf.disable())</span>
+<span class="fc" id="L36">                .sessionManagement(session -&gt; session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))</span>
+<span class="fc" id="L37">                .authorizeHttpRequests(authorize -&gt; authorize</span>
+<span class="fc" id="L38">                        .requestMatchers(&quot;/health&quot;, &quot;/error&quot;,</span>
                                 &quot;/notification-service/swagger-ui.html&quot;,
                                 &quot;/notification-service/swagger-ui/**&quot;,
-<span class="nc" id="L41">                                &quot;/notification-service/v3/api-docs/**&quot;).permitAll()</span>
-<span class="nc" id="L42">                        .requestMatchers(&quot;/api/v1/notifications/**&quot;).access((authentication, context) -&gt;</span>
+<span class="fc" id="L41">                                &quot;/notification-service/v3/api-docs/**&quot;).permitAll()</span>
+<span class="fc" id="L42">                        .requestMatchers(&quot;/api/v1/notifications/**&quot;).access((authentication, context) -&gt;</span>
 <span class="nc bnc" id="L43" title="All 2 branches missed.">                                new AuthorizationDecision(authentication.get() instanceof JwtAuthenticationToken token</span>
 <span class="nc bnc" id="L44" title="All 2 branches missed.">                                        &amp;&amp; isServiceOrAdmin(token.getToken())))</span>
-<span class="nc" id="L45">                        .anyRequest().denyAll())</span>
-<span class="nc" id="L46">                .oauth2ResourceServer(oauth2 -&gt; oauth2.jwt(jwt -&gt; { }));</span>
-<span class="nc" id="L47">        return http.build();</span>
+<span class="fc" id="L45">                        .anyRequest().denyAll())</span>
+<span class="fc" id="L46">                .oauth2ResourceServer(oauth2 -&gt; oauth2.jwt(jwt -&gt; { }));</span>
+<span class="fc" id="L47">        return http.build();</span>
     }
 
     /**
@@ -64,11 +64,11 @@ import java.util.Map;
     @Bean
     JwtDecoder notificationJwtDecoder(@Value(&quot;${keycloak.issuer-uri}&quot;) String issuerUri,
                                       @Value(&quot;${keycloak.jwk-set-uri}&quot;) String jwkSetUri) {
-<span class="nc" id="L67">        NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(jwkSetUri).build();</span>
-<span class="nc" id="L68">        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator&lt;&gt;(</span>
-<span class="nc" id="L69">                JwtValidators.createDefaultWithIssuer(issuerUri),</span>
-<span class="nc" id="L70">                audienceValidator()));</span>
-<span class="nc" id="L71">        return decoder;</span>
+<span class="fc" id="L67">        NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(jwkSetUri).build();</span>
+<span class="fc" id="L68">        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator&lt;&gt;(</span>
+<span class="fc" id="L69">                JwtValidators.createDefaultWithIssuer(issuerUri),</span>
+<span class="fc" id="L70">                audienceValidator()));</span>
+<span class="fc" id="L71">        return decoder;</span>
     }
 
     static OAuth2TokenValidator&lt;Jwt&gt; audienceValidator() {

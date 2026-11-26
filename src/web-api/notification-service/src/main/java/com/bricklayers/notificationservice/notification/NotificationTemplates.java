@@ -20,6 +20,18 @@ public class NotificationTemplates {
             case ACCOUNT_CHANGED -> new Rendered("Your Bricklayers account was updated",
                     "Hello " + param(params, "displayName") + ",\n\nan administrator updated your account. "
                             + roleLine(params) + "\nAccount active: " + param(params, "active") + "\n");
+            case SITE_REGISTERED -> new Rendered("New construction site: " + param(params, "siteName"),
+                    "Hello " + param(params, "foremanName") + ",\n\nyou were assigned as foreman of the new site '"
+                            + param(params, "siteName") + "' (" + param(params, "address") + ").\nStatus: "
+                            + param(params, "status") + "\n");
+            case SITE_STATUS_CHANGED -> new Rendered("Site status changed: " + param(params, "siteName"),
+                    "Hello " + param(params, "foremanName") + ",\n\nthe status of the site '"
+                            + param(params, "siteName") + "' changed from " + param(params, "previousStatus")
+                            + " to " + param(params, "status") + ".\n");
+            case FOREMAN_REASSIGNED -> new Rendered("You are now foreman of " + param(params, "siteName"),
+                    "Hello " + param(params, "foremanName") + ",\n\nthe site '" + param(params, "siteName")
+                            + "' (" + param(params, "address") + ") was handed over to you by "
+                            + param(params, "previousForemanName") + ".\nStatus: " + param(params, "status") + "\n");
         };
     }
 

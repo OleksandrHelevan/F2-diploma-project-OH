@@ -1,0 +1,9 @@
+databaseChangeLog:
+  - changeSet:
+      id: 004-company-created-index
+      author: bricklayers
+      changes:
+        - sql:
+            sql: CREATE INDEX idx_construction_site_company_created ON construction_site (company_id, created_at DESC)
+        - sql:
+            sql: DROP INDEX IF EXISTS idx_construction_site_company

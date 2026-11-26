@@ -1,3 +1,4 @@
 /.idea/
 src/.env
 .vscodetarget/
+profiling/artifacts/**/*.jfr

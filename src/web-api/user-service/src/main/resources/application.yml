@@ -31,8 +31,8 @@ spring:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
       # Short timeouts: a slow or stopped Redis must degrade to PostgreSQL reads, not stall requests.
-      connect-timeout: 200ms
-      timeout: 200ms
+      connect-timeout: ${REDIS_CONNECT_TIMEOUT:200ms}
+      timeout: ${REDIS_TIMEOUT:1000ms}
       repositories:
         enabled: false
   security:
@@ -59,9 +59,23 @@ app:
       probe-interval-ms: 2000
       pool-size: ${DB_REPLICA_POOL_SIZE:10}
       application-name: ${INSTANCE_ID:${HOSTNAME:user-service}}-replica
+  grpc:
+    enabled: ${GRPC_ENABLED:true}
+    port: ${GRPC_PORT:9081}
+    reflection: ${GRPC_REFLECTION:true}
   cache:
     enabled: ${CACHE_ENABLED:false}
     ttl-seconds: ${CACHE_TTL_SECONDS:300}
+    protection: ${CACHE_PROTECTION:single-flight}
+    jitter-percent: ${CACHE_JITTER_PERCENT:10}
+    negative-ttl-seconds: ${CACHE_NEGATIVE_TTL_SECONDS:15}
+    lock-ttl-ms: ${CACHE_LOCK_TTL_MS:5000}
+    lock-wait-ms: ${CACHE_LOCK_WAIT_MS:3000}
+    stale-window-seconds: ${CACHE_STALE_WINDOW_SECONDS:30}
+    loader-delay-ms: ${CACHE_LOADER_DELAY_MS:0}
+    breaker-threshold: ${CACHE_BREAKER_THRESHOLD:5}
+  lab:
+    endpoints: ${LAB_ENDPOINTS:false}
   # Lab 5: the single bounded pool for every @Async method (AsyncConfig).
   async:
     core-size: ${ASYNC_CORE_SIZE:4}

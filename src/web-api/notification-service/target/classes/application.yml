@@ -51,6 +51,23 @@ spring:
       org.quartz.jobStore.misfireThreshold: 60000
       org.quartz.threadPool.threadCount: 2
 
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:bricklayers}
+    password: ${RABBITMQ_PASSWORD:bricklayers}
+    listener:
+      simple:
+        acknowledge-mode: auto
+        prefetch: 10
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 500ms
+          multiplier: 2.0
+          max-interval: 5s
+
   security:
     oauth2:
       resourceserver:

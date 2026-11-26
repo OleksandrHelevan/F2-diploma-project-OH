@@ -4,6 +4,9 @@ D:\F2-diploma-project\src\web-api\notification-service\src\main\java\com\brickla
 D:\F2-diploma-project\src\web-api\notification-service\src\main\java\com\bricklayers\notificationservice\config\SecurityConfig.java
 D:\F2-diploma-project\src\web-api\notification-service\src\main\java\com\bricklayers\notificationservice\controller\HealthController.java
 D:\F2-diploma-project\src\web-api\notification-service\src\main\java\com\bricklayers\notificationservice\controller\NotificationController.java
+D:\F2-diploma-project\src\web-api\notification-service\src\main\java\com\bricklayers\notificationservice\messaging\SiteEventHandler.java
+D:\F2-diploma-project\src\web-api\notification-service\src\main\java\com\bricklayers\notificationservice\messaging\SiteEventListener.java
+D:\F2-diploma-project\src\web-api\notification-service\src\main\java\com\bricklayers\notificationservice\messaging\SiteEventTopology.java
 D:\F2-diploma-project\src\web-api\notification-service\src\main\java\com\bricklayers\notificationservice\notification\DeliveryResult.java
 D:\F2-diploma-project\src\web-api\notification-service\src\main\java\com\bricklayers\notificationservice\notification\MailGateway.java
 D:\F2-diploma-project\src\web-api\notification-service\src\main\java\com\bricklayers\notificationservice\notification\NotificationDelivery.java

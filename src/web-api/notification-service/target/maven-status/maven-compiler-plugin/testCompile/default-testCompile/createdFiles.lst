@@ -8,4 +8,5 @@ com\bricklayers\notificationservice\async\ExecutorSaturationTest$Config.class
 com\bricklayers\notificationservice\notification\NotificationTemplatesTest.class
 com\bricklayers\notificationservice\scheduling\QuartzSchedulerBehaviourTest.class
 com\bricklayers\notificationservice\scheduling\QuartzJobsConfigTest.class
+com\bricklayers\notificationservice\messaging\SiteEventHandlerTest.class
 com\bricklayers\notificationservice\scheduling\QuartzJobsTest.class

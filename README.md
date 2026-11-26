@@ -1,11 +1,11 @@
 # Bricklayers
 
 Платформа для будівельних бригад: керування користувачами (Keycloak + `user-service`), робочий чат
-(`chat-service`, WebSocket/STOMP), e-mail сповіщення (`notification-service`), маркетплейс матеріалів
-(`market-service`) і веб-клієнт (`web-app`, React).
+(`chat-service`, WebSocket/STOMP), e-mail сповіщення (`notification-service`), об'єкти будівництва (`site-service`),
+маркетплейс матеріалів (`market-service`) і веб-клієнт (`web-app`, React).
 
 **Стек:** Java 21, Spring Boot 4.1, PostgreSQL 16, MongoDB Atlas, Redis 7.4, Keycloak 25, HAProxy 3.0, Quartz 2.5,
-Mailpit, React 19 + Vite, k6, Testcontainers, Docker Compose.
+Mailpit, RabbitMQ 4, gRPC, React 19 + Vite, k6, Testcontainers, Docker Compose.
 
 ## Швидкий запуск
 
@@ -25,6 +25,8 @@ docker compose up -d --build --wait
 | http://localhost:8080/chat-service/swagger-ui.html | Swagger `chat-service` |
 | http://localhost:8080/notification-service/swagger-ui.html | Swagger `notification-service` (внутрішній API листів; `POST /api/v1/notifications` — лише SUPERADMIN або сервісний акаунт `user-service`) |
 | http://localhost:8085 | Swagger для OIDC / Admin API Keycloak |
+| http://localhost:8080/site-service/swagger-ui.html | Swagger `site-service` (об'єкти будівництва; події в RabbitMQ, Labs 8-9) |
+| http://localhost:15672 | RabbitMQ Management (`bricklayers` / `bricklayers`): exchange `site.events`, черги `notification.site-events` і DLQ (Lab 8) |
 | http://localhost:8025 | Mailpit: листи, які надсилає `notification-service` (Lab 5) |
 | `localhost:5435` | PostgreSQL `notifications_db`: outbox листів і таблиці Quartz |
 | `localhost:5433` / `localhost:5436` | PostgreSQL `users_db`: Primary / Replica (hot standby, лише читання) |
@@ -37,7 +39,7 @@ docker compose up -d --build --wait
 Compose підхоплює його автоматично. Щоб показати інкапсуляцію з Lab 3 (клієнт бачить лише балансувальник),
 запустіть без нього: `docker compose -f docker-compose.yml up -d`.
 
-Тестові користувачі realm `bricklayers` (одна компанія): `foreman/foreman` (прораб), `worker/worker`
+Тестові користувачі realm `bricklayers` (одна компанія): `foreman/foreman` (прораб), `foreman2/foreman2` (другий прораб для Lab 8-9), `worker/worker`
 (будівельник), `supplier/supplier` (постачальник), `superadmin/superadmin`. Профілі потрапляють у
 `user-service` через синхронізацію з Keycloak приблизно через 10 с після старту.
 
@@ -69,6 +71,10 @@ flowchart LR
     U1 & U2 -->|async, POST /api/v1/notifications| N[notification-service x2]
     N --> NDB[(PostgreSQL notifications_db<br/>outbox + Quartz)]
     N -->|SMTP, async| MP[Mailpit]
+    S[site-service] -->|outbox, після commit| MQ{{RabbitMQ site.events}}
+    MQ -->|черга notification.site-events| N
+    S -->|HTTP interface / Feign / gRPC| U1
+    S --> SDB[(PostgreSQL sites_db<br/>sites + outbox)]
     B -->|OIDC| KC
 ```
 
@@ -81,6 +87,12 @@ flowchart LR
 | 4. Distributed Caching | Cache-Aside профілів у Redis, `X-Cache`, інвалідація після commit, TTL з jitter, fallback і circuit breaker | [docs/lab4-distributed-caching.md](docs/lab4-distributed-caching.md) |
 | 5. Load & Performance Baseline | k6-сценарії A/B/C зі ступенями 10→200 VU і розігрівом, специфікація середовища, `docker stats`, точка насичення й вузькі місця, 1 vs N інстансів, кеш вимк./увімк. | [docs/lab5-load-baseline.md](docs/lab5-load-baseline.md) |
 | 6. Database Replication | Primary + hot-standby Replica `users_db`, `ReadWriteRoutingDataSource`, класифікація читань, sticky read-your-writes, fallback і read-only режим, порівняння 1 вузол / +1 / +2 репліки | [docs/lab6-replication.md](docs/lab6-replication.md) |
+| 7. Data Scaling: Sharding | `site-service`: 2 шарди PostgreSQL, `ShardRouter` із 256 віртуальними бакетами (`modulo` / consistent hashing), shard key `company_id` або складений, бакет у `id` об'єкта, Scatter-Gather, Hot Shard і його усунення, модель решардингу, single vs sharded | [docs/lab7-sharding.md](docs/lab7-sharding.md) |
+| 8. Resilience Engineering | Кеш профілів у `user-service`: відтворення Cache Stampede / Avalanche / Penetration і захист (single-flight, distributed lock, stale-while-revalidate, TTL jitter, negative caching) із порівнянням Unprotected vs Protected | [docs/lab8-resilience.md](docs/lab8-resilience.md) |
+| 9. Performance Profiling | Цикл Symptom → Hypothesis → Evidence → Root Cause → Fix → Regression на `user-service`: JFR (CPU flame graph, алокації, GC), `EXPLAIN ANALYZE`, A/B-перевірка | [docs/lab9-profiling.md](docs/lab9-profiling.md), [profiling/](profiling) |
+| 10. Final Optimization | Фінальна архітектура (C4), Request Flow із затримками, Baseline vs Final, атрибуція покращень, межі масштабування, відмови під навантаженням, SPOF, консистентність, вартість складності, Final System Engineering Summary | [docs/lab10-final.md](docs/lab10-final.md) |
+| Extra: Message brokers | `site-service` (об'єкти будівництва) публікує 3 події (реєстрація об'єкта, зміна статусу, передача прорабу) через transactional outbox у RabbitMQ; `notification-service` ідемпотентно перетворює їх на листи; durable-черга, DLQ, адреса брокера зі змінної середовища | [docs/extra-message-brokers.md](docs/extra-message-brokers.md) |
+| Extra: Interservice communication | `site-service` перевіряє прораба в `user-service` через один інтерфейс `UserLookup` з трьома адаптерами: HTTP interface client, Feign, gRPC (`users.client`); таймаути/deadline, `.proto` і gRPC-сервер у `user-service` | [docs/extra-service-clients.md](docs/extra-service-clients.md) |
 | Async (`@Async`) | Окремий `notification-service`; обмежені `ThreadPoolTaskExecutor` в обох сервісах; листи fire-and-forget (передача після commit + outbox); огляд акаунта з двох `@Async` + `thenCombine`; тайм-аути, `AsyncUncaughtExceptionHandler`, 503 при переповненні | [docs/lab5-async.md](docs/lab5-async.md) |
 | Quartz Scheduler | `notification-service`: JDBC job store у кластері, схема `QRTZ_*` через Liquibase; 2 завдання (повтор / очищення листів) / 3 тригери, JobDataMap з пріоритетом тригера, misfire, часовий пояс, ідемпотентність, обмежені повтори | [docs/lab6-quartz.md](docs/lab6-quartz.md) |
 
@@ -95,6 +107,12 @@ docker compose run --rm --no-deps --entrypoint k6 load run /scripts/chat-relay.j
 .\scripts\demo-quartz.ps1 -ChangeDefinition        # Quartz
 .\scripts\run-load-baseline.ps1 -Experiment all     # Lab 5 (+ порівняння топологій Lab 6), ~1 год
 .\scripts\demo-replication.ps1                     # Lab 6: реплікація, stale read, sticky, відмови вузлів
+.\scripts\run-lab7.ps1                            # Lab 7: розподіл даних, Hot Shard, single vs sharded, решардинг, ~30 хв
+.\scripts\run-lab8.ps1                            # Lab 8: stampede / avalanche / penetration, захист, ~25 хв
+..\profiling\profile-lab9.ps1 -Name before         # Lab 9: JFR під навантаженням, flame graph
+.\scripts\run-lab10-failures.ps1                  # Lab 10: відмова інстансу / Redis / репліки під навантаженням
+.\scripts\demo-site-events.ps1                     # Extra: події через RabbitMQ, зупинений консюмер, дубль події
+.\scripts\demo-service-clients.ps1                  # Extra: user-service через HTTP interface client, Feign, gRPC
 ```
 
 ## Структура
@@ -103,17 +121,20 @@ docker compose run --rm --no-deps --entrypoint k6 load run /scripts/chat-relay.j
 src/
   docker-compose.yml     усі сервіси, репліки, HAProxy, Redis, k6 (profile tools)
   infra/haproxy.cfg      балансувальник
+  infra/rabbitmq/        setup.sh: exchange і черги RabbitMQ (Lab 8)
   keycloak/              realm, тема логіну, OpenAPI Keycloak
-  load-tests/            k6: scaling.js (Lab 3), chat-relay.js (Lab 2)
+  load-tests/            k6: scaling.js (Lab 3), chat-relay.js (Lab 2), baseline A/B/C (Lab 5), lab7-sites.js, lab8-cache.js
   scripts/               демонстраційні скрипти лаб
   web-api/
     common/              спільні DTO (UserInfo, NotificationRequest), X-Instance-ID, lab3-фільтр затримки
     user-service/        користувачі, адмінка, аудит, синхронізація з Keycloak, кеш профілів,
                          огляд акаунта (@Async), передача листів у notification-service
     chat-service/        чати, повідомлення, WebSocket, Redis-ретрансляція подій
-    notification-service/ e-mail: outbox, async SMTP, Quartz (повтор і очищення)
+    notification-service/ e-mail: outbox, async SMTP, Quartz (повтор і очищення), споживач подій RabbitMQ
+    site-service/        об'єкти будівництва, outbox подій, клієнти user-service (http / feign / grpc)
     market-service/      каталог матеріалів
   web-app/               React-клієнт
+profiling/               Lab 9: JFR-скрипти, flame graphs, EXPLAIN ANALYZE
 docs/                    звіти лабораторних
 ```
 
@@ -125,8 +146,8 @@ docs/                    звіти лабораторних
 
 ```powershell
 cd src\web-api
-mvn test -pl common,user-service,chat-service,notification-service -am
-mvn verify -pl common,user-service,chat-service,notification-service -am   # + *IT (Testcontainers, потрібен Docker) і JaCoCo check
+mvn test -pl common,user-service,chat-service,notification-service,site-service -am
+mvn verify -pl common,user-service,chat-service,notification-service,site-service -am   # + *IT (Testcontainers, потрібен Docker) і JaCoCo check
 cd ..\web-app
 npm run lint; npm run build
 ```

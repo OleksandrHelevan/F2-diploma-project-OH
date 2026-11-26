@@ -1,0 +1,19 @@
+databaseChangeLog:
+  - changeSet:
+      id: 003-add-bucket
+      author: bricklayers
+      changes:
+        - addColumn:
+            tableName: construction_site
+            columns:
+              - column: { name: bucket, type: INT, defaultValueNumeric: 0, constraints: { nullable: false } }
+        - createIndex:
+            tableName: construction_site
+            indexName: idx_construction_site_bucket
+            columns:
+              - column: { name: bucket }
+        - createIndex:
+            tableName: construction_site
+            indexName: idx_construction_site_created
+            columns:
+              - column: { name: created_at }
