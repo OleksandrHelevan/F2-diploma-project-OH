@@ -1,0 +1,34 @@
+﻿{
+    "run":  "stampede-single-flight-r1",
+    "mode":  "stampede",
+    "label":  "500 concurrent requests to one cold key, protection=single-flight, simulated DB cost 200 ms",
+    "requests":  500,
+    "rps":  151.16472433706534,
+    "avgMs":  1004.4275210779999,
+    "p50Ms":  1060.0374245,
+    "p95Ms":  1382.61860295,
+    "p99Ms":  1386.78956044,
+    "maxMs":  1479.083602,
+    "errorRate":  0,
+    "testDurationMs":  3307.649997,
+    "counters":  {
+                     "hits":  389,
+                     "misses":  111,
+                     "dbLoads":  2,
+                     "coalesced":  109,
+                     "lockAcquired":  0,
+                     "lockWaits":  0,
+                     "lockTimeouts":  0,
+                     "staleServed":  0,
+                     "refreshes":  0,
+                     "negativeHits":  0,
+                     "negativeStored":  0,
+                     "bypass":  0
+                 },
+    "settings":  {
+                     "CACHE_TTL_SECONDS":  300,
+                     "CACHE_LOADER_DELAY_MS":  200,
+                     "CACHE_NEGATIVE_TTL_SECONDS":  0,
+                     "CACHE_PROTECTION":  "single-flight"
+                 }
+}

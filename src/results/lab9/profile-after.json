@@ -1,0 +1,24 @@
+{
+  "scenario": "scenario-a-read",
+  "description": "Read-intensive: own profile (cache) + colleague directory (DB read, replica in Lab 6)",
+  "run": "profile-after",
+  "environment": "profiling run after, 1 x user-service (1 CPU), JFR",
+  "stageSeconds": 60,
+  "warmupSeconds": 20,
+  "rows": [
+    {
+      "vus": 100,
+      "requests": 9594,
+      "rps": 159.9,
+      "iterationsPerSecond": 53.3,
+      "avgMs": 629.6537783872232,
+      "p50Ms": 506.30283799999995,
+      "p95Ms": 1383.43446865,
+      "p99Ms": 1999.74174871,
+      "maxMs": 3391.021156,
+      "errorRate": 0,
+      "staleReadRate": 0,
+      "workflowP95Ms": 0
+    }
+  ]
+}

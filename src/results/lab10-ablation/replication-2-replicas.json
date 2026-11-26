@@ -1,0 +1,52 @@
+{
+  "scenario": "scenario-a-read",
+  "description": "Read-intensive: own profile (cache) + colleague directory (DB read, replica in Lab 6)",
+  "run": "replication-2-replicas",
+  "environment": "primary + 2 replicas (0.3 CPU each)",
+  "stageSeconds": 20,
+  "warmupSeconds": 30,
+  "rows": [
+    {
+      "vus": 50,
+      "requests": 40638,
+      "rps": 2031.9,
+      "iterationsPerSecond": 677.3,
+      "avgMs": 24.482687702618378,
+      "p50Ms": 9.7027775,
+      "p95Ms": 80.4217076,
+      "p99Ms": 88.95885960999986,
+      "maxMs": 164.918416,
+      "errorRate": 0,
+      "staleReadRate": 0,
+      "workflowP95Ms": 0
+    },
+    {
+      "vus": 100,
+      "requests": 34500,
+      "rps": 1725,
+      "iterationsPerSecond": 575,
+      "avgMs": 57.955725498927855,
+      "p50Ms": 69.0461205,
+      "p95Ms": 167.36524324999988,
+      "p99Ms": 193.65193478000003,
+      "maxMs": 396.072864,
+      "errorRate": 0,
+      "staleReadRate": 0,
+      "workflowP95Ms": 0
+    },
+    {
+      "vus": 200,
+      "requests": 38046,
+      "rps": 1902.3,
+      "iterationsPerSecond": 634.1,
+      "avgMs": 105.87590163415308,
+      "p50Ms": 89.4160645,
+      "p95Ms": 294.9068605,
+      "p99Ms": 401.81732130000006,
+      "maxMs": 806.149613,
+      "errorRate": 0,
+      "staleReadRate": 0,
+      "workflowP95Ms": 0
+    }
+  ]
+}

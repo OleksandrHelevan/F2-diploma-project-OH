@@ -1,0 +1,24 @@
+﻿{
+    "key":  "COMPOSITE",
+    "mapping":  "CONSISTENT",
+    "shardCount":  2,
+    "totalRows":  239524,
+    "shards":  [
+                   {
+                       "shard":  "shard-a",
+                       "rows":  112927,
+                       "rowsPct":  47.15,
+                       "writes":  18764,
+                       "writesPct":  47.47,
+                       "reads":  0
+                   },
+                   {
+                       "shard":  "shard-b",
+                       "rows":  126597,
+                       "rowsPct":  52.85,
+                       "writes":  20760,
+                       "writesPct":  52.53,
+                       "reads":  0
+                   }
+               ]
+}

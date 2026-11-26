@@ -1,0 +1,80 @@
+{
+  "scenario": "scenario-b-write",
+  "description": "Write-intensive: profile updates (PostgreSQL row update + audit + Keycloak Admin API + e-mail hand-off)",
+  "run": "single-b",
+  "environment": "defaults",
+  "stageSeconds": 30,
+  "warmupSeconds": 60,
+  "rows": [
+    {
+      "vus": 10,
+      "requests": 2750,
+      "rps": 91.66666666666667,
+      "iterationsPerSecond": 91.66666666666667,
+      "avgMs": 94.09734146072742,
+      "p50Ms": 0.702054,
+      "p95Ms": 395.68694565,
+      "p99Ms": 614.5890573299992,
+      "maxMs": 5294.092978,
+      "errorRate": 0.6825454545454546,
+      "staleReadRate": 0,
+      "workflowP95Ms": 0
+    },
+    {
+      "vus": 25,
+      "requests": 1650,
+      "rps": 55,
+      "iterationsPerSecond": 55,
+      "avgMs": 454.5902492527267,
+      "p50Ms": 304.5303245,
+      "p95Ms": 700.36624635,
+      "p99Ms": 4590.3554441,
+      "maxMs": 5781.515715,
+      "errorRate": 0.0012121212121212121,
+      "staleReadRate": 0,
+      "workflowP95Ms": 0
+    },
+    {
+      "vus": 50,
+      "requests": 2108,
+      "rps": 70.26666666666667,
+      "iterationsPerSecond": 70.26666666666667,
+      "avgMs": 714.2557450730556,
+      "p50Ms": 670.2466405,
+      "p95Ms": 1492.0702201499996,
+      "p99Ms": 2026.3019951599954,
+      "maxMs": 3666.108717,
+      "errorRate": 0,
+      "staleReadRate": 0,
+      "workflowP95Ms": 0
+    },
+    {
+      "vus": 100,
+      "requests": 3150,
+      "rps": 105,
+      "iterationsPerSecond": 105,
+      "avgMs": 960.3831615079376,
+      "p50Ms": 809.4205365,
+      "p95Ms": 2381.2910955,
+      "p99Ms": 3100.57369978,
+      "maxMs": 6104.41567,
+      "errorRate": 0.00031746031746031746,
+      "staleReadRate": 0,
+      "workflowP95Ms": 0
+    },
+    {
+      "vus": 200,
+      "requests": 2980,
+      "rps": 99.33333333333333,
+      "iterationsPerSecond": 99.33333333333333,
+      "avgMs": 2064.203967237252,
+      "p50Ms": 1381.7220725,
+      "p95Ms": 6497.402441549998,
+      "p99Ms": 8804.90511322,
+      "maxMs": 11570.96146,
+      "errorRate": 0.07214765100671142,
+      "staleReadRate": 0,
+      "workflowP95Ms": 0
+    }
+  ]
+}

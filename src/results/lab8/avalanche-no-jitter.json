@@ -1,0 +1,35 @@
+﻿{
+    "run":  "avalanche-no-jitter",
+    "mode":  "avalanche",
+    "label":  "100 keys with TTL 20 s, jitter 0%, 150 req/s for 60 s",
+    "requests":  9001,
+    "rps":  125.75145972026553,
+    "avgMs":  6.742563353182953,
+    "p50Ms":  3.407924,
+    "p95Ms":  8.128235,
+    "p99Ms":  107.927316,
+    "maxMs":  119.289977,
+    "errorRate":  0,
+    "testDurationMs":  71577.697945,
+    "counters":  {
+                     "hits":  8757,
+                     "misses":  344,
+                     "dbLoads":  344,
+                     "coalesced":  0,
+                     "lockAcquired":  0,
+                     "lockWaits":  0,
+                     "lockTimeouts":  0,
+                     "staleServed":  0,
+                     "refreshes":  0,
+                     "negativeHits":  0,
+                     "negativeStored":  0,
+                     "bypass":  0
+                 },
+    "settings":  {
+                     "CACHE_JITTER_PERCENT":  0,
+                     "CACHE_TTL_SECONDS":  20,
+                     "CACHE_LOADER_DELAY_MS":  100,
+                     "CACHE_NEGATIVE_TTL_SECONDS":  0,
+                     "CACHE_PROTECTION":  "none"
+                 }
+}

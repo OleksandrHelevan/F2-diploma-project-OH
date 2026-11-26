@@ -1,0 +1,24 @@
+{
+  "scenario": "scenario-a-read",
+  "description": "Read-intensive: own profile (cache) + colleague directory (DB read, replica in Lab 6)",
+  "run": "dbg-bypass",
+  "environment": "",
+  "stageSeconds": 40,
+  "warmupSeconds": 15,
+  "rows": [
+    {
+      "vus": 100,
+      "requests": 5730,
+      "rps": 143.25,
+      "iterationsPerSecond": 47.75,
+      "avgMs": 708.2706794895255,
+      "p50Ms": 598.71957,
+      "p95Ms": 1696.17575515,
+      "p99Ms": 2298.25940392,
+      "maxMs": 7501.323732,
+      "errorRate": 0.0006980802792321117,
+      "staleReadRate": 0,
+      "workflowP95Ms": 0
+    }
+  ]
+}

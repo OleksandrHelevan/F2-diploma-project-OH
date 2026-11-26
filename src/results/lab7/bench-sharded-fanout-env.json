@@ -1,0 +1,110 @@
+﻿{
+    "run":  "bench-sharded-fanout",
+    "label":  "2 shards, key=company, consistent hashing, fanout",
+    "startedAt":  "2026-11-24T17:58:08.1179166+02:00",
+    "durationSeconds":  93,
+    "stages":  "10,50,100",
+    "stageSeconds":  20,
+    "cpuProfile":  [
+                       {
+                           "container":  "bricklayers-load-run-d8d3a55084c7",
+                           "maxCpuPercent":  571.1,
+                           "p90CpuPercent":  12.4
+                       },
+                       {
+                           "container":  "bricklayers-user-service-2",
+                           "maxCpuPercent":  66.8,
+                           "p90CpuPercent":  61.6
+                       },
+                       {
+                           "container":  "bricklayers-sites-db-a-1",
+                           "maxCpuPercent":  56.7,
+                           "p90CpuPercent":  56.6
+                       },
+                       {
+                           "container":  "bricklayers-sites-db-b-1",
+                           "maxCpuPercent":  55.8,
+                           "p90CpuPercent":  52.8
+                       },
+                       {
+                           "container":  "bricklayers-keycloak",
+                           "maxCpuPercent":  51.6,
+                           "p90CpuPercent":  39.3
+                       },
+                       {
+                           "container":  "bricklayers-notification-service-1",
+                           "maxCpuPercent":  48.6,
+                           "p90CpuPercent":  12.9
+                       },
+                       {
+                           "container":  "bricklayers-site-service-1",
+                           "maxCpuPercent":  44.4,
+                           "p90CpuPercent":  39.4
+                       },
+                       {
+                           "container":  "bricklayers-chat-service-2",
+                           "maxCpuPercent":  23.6,
+                           "p90CpuPercent":  4
+                       },
+                       {
+                           "container":  "bricklayers-chat-service-1",
+                           "maxCpuPercent":  17.6,
+                           "p90CpuPercent":  4.8
+                       },
+                       {
+                           "container":  "bricklayers-notification-service-2",
+                           "maxCpuPercent":  12.1,
+                           "p90CpuPercent":  6.4
+                       },
+                       {
+                           "container":  "bricklayers-user-service-1",
+                           "maxCpuPercent":  11.4,
+                           "p90CpuPercent":  8
+                       },
+                       {
+                           "container":  "bricklayers-users-db-replica",
+                           "maxCpuPercent":  6.9,
+                           "p90CpuPercent":  4.5
+                       },
+                       {
+                           "container":  "bricklayers-users-db",
+                           "maxCpuPercent":  6.6,
+                           "p90CpuPercent":  4
+                       },
+                       {
+                           "container":  "bricklayers-notifications-db-1",
+                           "maxCpuPercent":  3.6,
+                           "p90CpuPercent":  3.4
+                       },
+                       {
+                           "container":  "bricklayers-lb-1",
+                           "maxCpuPercent":  3.2,
+                           "p90CpuPercent":  2.2
+                       },
+                       {
+                           "container":  "bricklayers-rabbitmq-1",
+                           "maxCpuPercent":  2.8,
+                           "p90CpuPercent":  2.4
+                       },
+                       {
+                           "container":  "bricklayers-mailpit-1",
+                           "maxCpuPercent":  2.6,
+                           "p90CpuPercent":  1.5
+                       },
+                       {
+                           "container":  "bricklayers-market-db",
+                           "maxCpuPercent":  2.1,
+                           "p90CpuPercent":  1.6
+                       },
+                       {
+                           "container":  "bricklayers-redis-1",
+                           "maxCpuPercent":  2,
+                           "p90CpuPercent":  1.8
+                       },
+                       {
+                           "container":  "bricklayers-keycloak-swagger",
+                           "maxCpuPercent":  0,
+                           "p90CpuPercent":  0
+                       }
+                   ]
+}

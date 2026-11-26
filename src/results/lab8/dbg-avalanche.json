@@ -1,0 +1,14 @@
+{
+  "run": "dbg-avalanche",
+  "mode": "stampede",
+  "label": "",
+  "requests": 500,
+  "rps": 174.1120186932235,
+  "avgMs": 17.46380007199999,
+  "p50Ms": 12.7633975,
+  "p95Ms": 32.18373574999993,
+  "p99Ms": 104.97640825999999,
+  "maxMs": 107.996845,
+  "errorRate": 0,
+  "testDurationMs": 2871.71445
+}

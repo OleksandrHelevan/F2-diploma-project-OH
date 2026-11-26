@@ -1,0 +1,34 @@
+﻿{
+    "run":  "stampede-swr-r2",
+    "mode":  "stampede",
+    "label":  "500 concurrent requests to one cold key, protection=swr, simulated DB cost 200 ms",
+    "requests":  500,
+    "rps":  222.6216671345276,
+    "avgMs":  421.66682798200003,
+    "p50Ms":  330.8526345,
+    "p95Ms":  1077.69466495,
+    "p99Ms":  1081.8743780999998,
+    "maxMs":  1094.308762,
+    "errorRate":  0,
+    "testDurationMs":  2245.962877,
+    "counters":  {
+                     "hits":  285,
+                     "misses":  215,
+                     "dbLoads":  2,
+                     "coalesced":  213,
+                     "lockAcquired":  0,
+                     "lockWaits":  0,
+                     "lockTimeouts":  0,
+                     "staleServed":  0,
+                     "refreshes":  0,
+                     "negativeHits":  0,
+                     "negativeStored":  0,
+                     "bypass":  0
+                 },
+    "settings":  {
+                     "CACHE_TTL_SECONDS":  300,
+                     "CACHE_LOADER_DELAY_MS":  200,
+                     "CACHE_NEGATIVE_TTL_SECONDS":  0,
+                     "CACHE_PROTECTION":  "swr"
+                 }
+}

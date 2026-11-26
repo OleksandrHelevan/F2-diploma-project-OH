@@ -1,0 +1,52 @@
+{
+  "scenario": "lab7-fanout",
+  "description": "site-service, mode=fanout, hot share=0",
+  "run": "bench-sharded-fanout",
+  "environment": "2 shards, key=company, consistent hashing, fanout",
+  "stageSeconds": 20,
+  "warmupSeconds": 15,
+  "rows": [
+    {
+      "vus": 10,
+      "requests": 116,
+      "rps": 5.8,
+      "iterationsPerSecond": 5.8,
+      "avgMs": 1774.9143829655172,
+      "p50Ms": 1707.8429565,
+      "p95Ms": 2425.3058610000003,
+      "p99Ms": 2962.106138649999,
+      "maxMs": 2999.802608,
+      "errorRate": 0,
+      "staleReadRate": 0,
+      "workflowP95Ms": 0
+    },
+    {
+      "vus": 50,
+      "requests": 229,
+      "rps": 11.45,
+      "iterationsPerSecond": 11.45,
+      "avgMs": 5010.238730336247,
+      "p50Ms": 5142.331909,
+      "p95Ms": 7395.918852,
+      "p99Ms": 8561.17197372,
+      "maxMs": 8700.648592,
+      "errorRate": 0.32751091703056767,
+      "staleReadRate": 0,
+      "workflowP95Ms": 0
+    },
+    {
+      "vus": 100,
+      "requests": 572,
+      "rps": 28.6,
+      "iterationsPerSecond": 28.6,
+      "avgMs": 3860.810181526223,
+      "p50Ms": 3061.8797495,
+      "p95Ms": 6407.366152849999,
+      "p99Ms": 7686.225762649995,
+      "maxMs": 8400.196809,
+      "errorRate": 0.7727272727272727,
+      "staleReadRate": 0,
+      "workflowP95Ms": 0
+    }
+  ]
+}

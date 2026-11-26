@@ -1,0 +1,34 @@
+﻿{
+    "run":  "stampede-none-r3",
+    "mode":  "stampede",
+    "label":  "500 concurrent requests to one cold key, protection=none, simulated DB cost 200 ms",
+    "requests":  500,
+    "rps":  191.50341567330628,
+    "avgMs":  528.8811714699999,
+    "p50Ms":  380.67246750000004,
+    "p95Ms":  1497.8323492,
+    "p99Ms":  1701.4554495099999,
+    "maxMs":  1890.542466,
+    "errorRate":  0,
+    "testDurationMs":  2610.919488,
+    "counters":  {
+                     "hits":  347,
+                     "misses":  153,
+                     "dbLoads":  153,
+                     "coalesced":  0,
+                     "lockAcquired":  0,
+                     "lockWaits":  0,
+                     "lockTimeouts":  0,
+                     "staleServed":  0,
+                     "refreshes":  0,
+                     "negativeHits":  0,
+                     "negativeStored":  0,
+                     "bypass":  0
+                 },
+    "settings":  {
+                     "CACHE_TTL_SECONDS":  300,
+                     "CACHE_LOADER_DELAY_MS":  200,
+                     "CACHE_NEGATIVE_TTL_SECONDS":  0,
+                     "CACHE_PROTECTION":  "none"
+                 }
+}

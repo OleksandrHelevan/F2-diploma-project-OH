@@ -1,0 +1,13 @@
+﻿timestamp,container,cpu_percent,memory
+2026-11-24T18:28:24.0213549+02:00,bricklayers-user-service-1,194.08,539MiB / 7.573GiB
+2026-11-24T18:28:24.0213549+02:00,bricklayers-user-service-2,202.04,499.5MiB / 7.573GiB
+2026-11-24T18:28:24.0213549+02:00,bricklayers-site-service-1,5.26,330.1MiB / 7.573GiB
+2026-11-24T18:28:24.0213549+02:00,bricklayers-sites-db-b-1,0.07,34.81MiB / 7.573GiB
+2026-11-24T18:28:24.0213549+02:00,bricklayers-sites-db-a-1,0.06,34.85MiB / 7.573GiB
+2026-11-24T18:28:24.0213549+02:00,bricklayers-rabbitmq-1,0.54,35.08MiB / 7.573GiB
+2026-11-24T18:28:24.0213549+02:00,bricklayers-lb-1,18.76,17.18MiB / 7.573GiB
+2026-11-24T18:28:24.0213549+02:00,bricklayers-users-db-replica,4.42,41.16MiB / 7.573GiB
+2026-11-24T18:28:24.0213549+02:00,bricklayers-notification-service-1,2.44,273.9MiB / 7.573GiB
+2026-11-24T18:28:24.0213549+02:00,bricklayers-chat-service-1,6.62,232.6MiB / 7.573GiB
+2026-11-24T18:28:24.0213549+02:00,bricklayers-notification-service-2,0.65,323.2MiB / 7.573GiB
+2026-11-24T18:28:24.0213549+02:00,bricklayers-chat-service-2,5.04,222.5MiB / 7.573GiB

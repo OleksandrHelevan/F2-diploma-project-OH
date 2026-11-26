@@ -1,0 +1,34 @@
+﻿{
+    "run":  "stampede-lock-r2",
+    "mode":  "stampede",
+    "label":  "500 concurrent requests to one cold key, protection=lock, simulated DB cost 200 ms",
+    "requests":  500,
+    "rps":  223.96604464055991,
+    "avgMs":  428.4997202920003,
+    "p50Ms":  387.99427549999996,
+    "p95Ms":  1032.22194805,
+    "p99Ms":  1037.8063280099998,
+    "maxMs":  1046.173216,
+    "errorRate":  0,
+    "testDurationMs":  2232.481271,
+    "counters":  {
+                     "hits":  349,
+                     "misses":  151,
+                     "dbLoads":  1,
+                     "coalesced":  150,
+                     "lockAcquired":  1,
+                     "lockWaits":  150,
+                     "lockTimeouts":  0,
+                     "staleServed":  0,
+                     "refreshes":  0,
+                     "negativeHits":  0,
+                     "negativeStored":  0,
+                     "bypass":  0
+                 },
+    "settings":  {
+                     "CACHE_TTL_SECONDS":  300,
+                     "CACHE_LOADER_DELAY_MS":  200,
+                     "CACHE_NEGATIVE_TTL_SECONDS":  0,
+                     "CACHE_PROTECTION":  "lock"
+                 }
+}

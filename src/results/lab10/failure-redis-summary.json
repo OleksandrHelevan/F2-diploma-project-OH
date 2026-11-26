@@ -1,0 +1,33 @@
+{
+  "run": "failure-redis",
+  "label": "Redis is stopped (cache and pub/sub unavailable)",
+  "injectedAtSecond": 40,
+  "restoredAtSecond": 67,
+  "before": {
+    "from": 25,
+    "to": 40,
+    "requests": 68,
+    "errorPct": 0.0,
+    "p50Ms": 11.0,
+    "p95Ms": 27.0,
+    "maxMs": 35.0
+  },
+  "during": {
+    "from": 40,
+    "to": 67,
+    "requests": 76,
+    "errorPct": 0.0,
+    "p50Ms": 13.0,
+    "p95Ms": 1009.0,
+    "maxMs": 1022.0
+  },
+  "after": {
+    "from": 72,
+    "to": 93.6,
+    "requests": 86,
+    "errorPct": 0.0,
+    "p50Ms": 10.0,
+    "p95Ms": 25.0,
+    "maxMs": 1028.0
+  }
+}

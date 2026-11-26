@@ -1,0 +1,52 @@
+{
+  "scenario": "scenario-a-read",
+  "description": "Read-intensive: own profile (cache) + colleague directory (DB read, replica in Lab 6)",
+  "run": "caching-disabled",
+  "environment": "Redis cache disabled",
+  "stageSeconds": 20,
+  "warmupSeconds": 30,
+  "rows": [
+    {
+      "vus": 50,
+      "requests": 7782,
+      "rps": 389.1,
+      "iterationsPerSecond": 129.7,
+      "avgMs": 128.65565869339463,
+      "p50Ms": 97.02123399999999,
+      "p95Ms": 394.64189815000003,
+      "p99Ms": 590.4612818399999,
+      "maxMs": 998.850984,
+      "errorRate": 0,
+      "staleReadRate": 0,
+      "workflowP95Ms": 0
+    },
+    {
+      "vus": 100,
+      "requests": 9699,
+      "rps": 484.95,
+      "iterationsPerSecond": 161.65,
+      "avgMs": 207.4721480130937,
+      "p50Ms": 101.638078,
+      "p95Ms": 707.5872483,
+      "p99Ms": 1098.10976084,
+      "maxMs": 1894.82793,
+      "errorRate": 0,
+      "staleReadRate": 0,
+      "workflowP95Ms": 0
+    },
+    {
+      "vus": 200,
+      "requests": 8484,
+      "rps": 424.2,
+      "iterationsPerSecond": 141.4,
+      "avgMs": 482.31997036881046,
+      "p50Ms": 196.2018565,
+      "p95Ms": 1763.7007338999954,
+      "p99Ms": 4603.7914531900005,
+      "maxMs": 8290.750873,
+      "errorRate": 0.016973125884016973,
+      "staleReadRate": 0,
+      "workflowP95Ms": 0
+    }
+  ]
+}

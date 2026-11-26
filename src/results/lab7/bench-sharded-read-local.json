@@ -1,0 +1,52 @@
+{
+  "scenario": "lab7-read-local",
+  "description": "site-service, mode=read-local, hot share=0",
+  "run": "bench-sharded-read-local",
+  "environment": "2 shards, key=company, consistent hashing, read-local",
+  "stageSeconds": 20,
+  "warmupSeconds": 15,
+  "rows": [
+    {
+      "vus": 10,
+      "requests": 28363,
+      "rps": 1418.15,
+      "iterationsPerSecond": 1418.15,
+      "avgMs": 6.788196712230731,
+      "p50Ms": 3.134236,
+      "p95Ms": 41.12297319999996,
+      "p99Ms": 54.82375626000007,
+      "maxMs": 91.708443,
+      "errorRate": 0,
+      "staleReadRate": 0,
+      "workflowP95Ms": 0
+    },
+    {
+      "vus": 50,
+      "requests": 26950,
+      "rps": 1347.5,
+      "iterationsPerSecond": 1347.5,
+      "avgMs": 36.738099551428554,
+      "p50Ms": 11.756947,
+      "p95Ms": 96.86713905,
+      "p99Ms": 168.30159326,
+      "maxMs": 282.680066,
+      "errorRate": 0,
+      "staleReadRate": 0,
+      "workflowP95Ms": 0
+    },
+    {
+      "vus": 100,
+      "requests": 25844,
+      "rps": 1292.2,
+      "iterationsPerSecond": 1292.2,
+      "avgMs": 77.02625043360113,
+      "p50Ms": 84.5838575,
+      "p95Ms": 197.60088519999996,
+      "p99Ms": 280.60226316,
+      "maxMs": 392.067529,
+      "errorRate": 0,
+      "staleReadRate": 0,
+      "workflowP95Ms": 0
+    }
+  ]
+}

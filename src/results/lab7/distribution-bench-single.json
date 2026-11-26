@@ -1,0 +1,16 @@
+﻿{
+    "key":  "COMPANY",
+    "mapping":  "CONSISTENT",
+    "shardCount":  1,
+    "totalRows":  220175,
+    "shards":  [
+                   {
+                       "shard":  "shard-a",
+                       "rows":  220175,
+                       "rowsPct":  100.0,
+                       "writes":  20175,
+                       "writesPct":  100.0,
+                       "reads":  55347
+                   }
+               ]
+}

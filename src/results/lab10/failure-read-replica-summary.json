@@ -1,0 +1,33 @@
+{
+  "run": "failure-read-replica",
+  "label": "the PostgreSQL read replica is stopped",
+  "injectedAtSecond": 47,
+  "restoredAtSecond": 73,
+  "before": {
+    "from": 32,
+    "to": 47,
+    "requests": 69,
+    "errorPct": 0.0,
+    "p50Ms": 8.0,
+    "p95Ms": 16.0,
+    "maxMs": 25.0
+  },
+  "during": {
+    "from": 47,
+    "to": 73,
+    "requests": 119,
+    "errorPct": 0.0,
+    "p50Ms": 9.0,
+    "p95Ms": 21.0,
+    "maxMs": 36.0
+  },
+  "after": {
+    "from": 78,
+    "to": 102.19999999999999,
+    "requests": 111,
+    "errorPct": 0.0,
+    "p50Ms": 8.0,
+    "p95Ms": 17.0,
+    "maxMs": 21.0
+  }
+}

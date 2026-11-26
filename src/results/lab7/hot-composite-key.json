@@ -1,0 +1,52 @@
+{
+  "scenario": "lab7-write",
+  "description": "site-service, mode=write, hot share=0.8",
+  "run": "hot-composite-key",
+  "environment": "key=composite, hot tenant 80%",
+  "stageSeconds": 20,
+  "warmupSeconds": 15,
+  "rows": [
+    {
+      "vus": 10,
+      "requests": 11692,
+      "rps": 584.6,
+      "iterationsPerSecond": 584.6,
+      "avgMs": 16.74999626941498,
+      "p50Ms": 7.665589499999999,
+      "p95Ms": 63.67088319999998,
+      "p99Ms": 86.39792665000002,
+      "maxMs": 108.805042,
+      "errorRate": 0,
+      "staleReadRate": 0,
+      "workflowP95Ms": 0
+    },
+    {
+      "vus": 50,
+      "requests": 12784,
+      "rps": 639.2,
+      "iterationsPerSecond": 639.2,
+      "avgMs": 77.83395160403664,
+      "p50Ms": 89.430952,
+      "p95Ms": 189.9363151,
+      "p99Ms": 285.05371917,
+      "maxMs": 622.88765,
+      "errorRate": 0,
+      "staleReadRate": 0,
+      "workflowP95Ms": 0
+    },
+    {
+      "vus": 100,
+      "requests": 11588,
+      "rps": 579.4,
+      "iterationsPerSecond": 579.4,
+      "avgMs": 172.37708411537773,
+      "p50Ms": 115.448667,
+      "p95Ms": 405.2661665,
+      "p99Ms": 584.06402799,
+      "maxMs": 1111.677358,
+      "errorRate": 0,
+      "staleReadRate": 0,
+      "workflowP95Ms": 0
+    }
+  ]
+}

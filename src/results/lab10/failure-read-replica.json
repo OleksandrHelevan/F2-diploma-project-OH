@@ -1,0 +1,24 @@
+{
+  "scenario": "scenario-a-read",
+  "description": "Read-intensive: own profile (cache) + colleague directory (DB read, replica in Lab 6)",
+  "run": "failure-read-replica",
+  "environment": "",
+  "stageSeconds": 80,
+  "warmupSeconds": 10,
+  "rows": [
+    {
+      "vus": 50,
+      "requests": 457077,
+      "rps": 5713.4625,
+      "iterationsPerSecond": 1904.4875,
+      "avgMs": 8.602207289244461,
+      "p50Ms": 7.070497,
+      "p95Ms": 16.28403939999999,
+      "p99Ms": 33.79698036,
+      "maxMs": 1126.280659,
+      "errorRate": 0.0000437563036424935,
+      "staleReadRate": 0,
+      "workflowP95Ms": 0
+    }
+  ]
+}

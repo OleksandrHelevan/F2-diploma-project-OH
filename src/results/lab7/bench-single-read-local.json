@@ -1,0 +1,52 @@
+{
+  "scenario": "lab7-read-local",
+  "description": "site-service, mode=read-local, hot share=0",
+  "run": "bench-single-read-local",
+  "environment": "single database node, read-local",
+  "stageSeconds": 20,
+  "warmupSeconds": 15,
+  "rows": [
+    {
+      "vus": 10,
+      "requests": 15575,
+      "rps": 778.75,
+      "iterationsPerSecond": 778.75,
+      "avgMs": 12.552834987415665,
+      "p50Ms": 3.765708,
+      "p95Ms": 72.2888049,
+      "p99Ms": 78.8461084,
+      "maxMs": 89.357547,
+      "errorRate": 0,
+      "staleReadRate": 0,
+      "workflowP95Ms": 0
+    },
+    {
+      "vus": 50,
+      "requests": 13789,
+      "rps": 689.45,
+      "iterationsPerSecond": 689.45,
+      "avgMs": 72.28856604684877,
+      "p50Ms": 92.876963,
+      "p95Ms": 183.00784899999994,
+      "p99Ms": 195.31641752,
+      "maxMs": 374.30071,
+      "errorRate": 0,
+      "staleReadRate": 0,
+      "workflowP95Ms": 0
+    },
+    {
+      "vus": 100,
+      "requests": 14823,
+      "rps": 741.15,
+      "iterationsPerSecond": 741.15,
+      "avgMs": 135.29103780361646,
+      "p50Ms": 105.72598,
+      "p95Ms": 287.36411,
+      "p99Ms": 301.19701224000005,
+      "maxMs": 591.032449,
+      "errorRate": 0,
+      "staleReadRate": 0,
+      "workflowP95Ms": 0
+    }
+  ]
+}

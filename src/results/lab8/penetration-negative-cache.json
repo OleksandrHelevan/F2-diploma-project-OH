@@ -1,0 +1,34 @@
+﻿{
+    "run":  "penetration-negative-cache",
+    "mode":  "penetration",
+    "label":  "100 VUs requesting 200 non-existent ids for 20 s, negative TTL 15 s",
+    "requests":  14537,
+    "rps":  668.5756878619555,
+    "avgMs":  137.49884067764964,
+    "p50Ms":  104.791075,
+    "p95Ms":  302.33256499999993,
+    "p99Ms":  492.74860759999956,
+    "maxMs":  876.64197,
+    "errorRate":  0,
+    "testDurationMs":  21743.237548,
+    "counters":  {
+                     "hits":  0,
+                     "misses":  561,
+                     "dbLoads":  472,
+                     "coalesced":  89,
+                     "lockAcquired":  0,
+                     "lockWaits":  0,
+                     "lockTimeouts":  0,
+                     "staleServed":  0,
+                     "refreshes":  0,
+                     "negativeHits":  13976,
+                     "negativeStored":  472,
+                     "bypass":  0
+                 },
+    "settings":  {
+                     "CACHE_TTL_SECONDS":  300,
+                     "CACHE_LOADER_DELAY_MS":  20,
+                     "CACHE_NEGATIVE_TTL_SECONDS":  15,
+                     "CACHE_PROTECTION":  "single-flight"
+                 }
+}

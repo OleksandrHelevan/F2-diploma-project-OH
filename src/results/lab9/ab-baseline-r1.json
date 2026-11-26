@@ -1,0 +1,42 @@
+﻿{
+    "scenario":  "scenario-a-read",
+    "description":  "Read-intensive: own profile (cache) + colleague directory (DB read, replica in Lab 6)",
+    "run":  "ab-baseline-r1",
+    "environment":  "Redis timeout 200 ms, breaker opens after 1 failure (as in Lab 5)",
+    "stageSeconds":  45,
+    "warmupSeconds":  20,
+    "rows":  [
+                 {
+                     "vus":  100,
+                     "requests":  8337,
+                     "rps":  185.26666666666668,
+                     "iterationsPerSecond":  61.75555555555555,
+                     "avgMs":  543.9412059511812,
+                     "p50Ms":  405.983173,
+                     "p95Ms":  1313.8177567999999,
+                     "p99Ms":  1900.73044812,
+                     "maxMs":  3697.736328,
+                     "errorRate":  0,
+                     "staleReadRate":  0,
+                     "workflowP95Ms":  0
+                 }
+             ],
+    "cacheCounters":  {
+                          "hits":  4521,
+                          "misses":  40,
+                          "dbLoads":  10,
+                          "coalesced":  30,
+                          "lockAcquired":  0,
+                          "lockWaits":  0,
+                          "lockTimeouts":  0,
+                          "staleServed":  0,
+                          "refreshes":  0,
+                          "negativeHits":  0,
+                          "negativeStored":  0,
+                          "bypass":  8923
+                      },
+    "settings":  {
+                     "REDIS_TIMEOUT":  "200ms",
+                     "CACHE_BREAKER_THRESHOLD":  1
+                 }
+}

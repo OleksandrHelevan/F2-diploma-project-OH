@@ -1,0 +1,52 @@
+{
+  "scenario": "lab7-fanout",
+  "description": "site-service, mode=fanout, hot share=0",
+  "run": "bench-single-fanout",
+  "environment": "single database node, fanout",
+  "stageSeconds": 20,
+  "warmupSeconds": 15,
+  "rows": [
+    {
+      "vus": 10,
+      "requests": 82,
+      "rps": 4.1,
+      "iterationsPerSecond": 4.1,
+      "avgMs": 2621.3122104146323,
+      "p50Ms": 2543.8567135000003,
+      "p95Ms": 3502.9575131,
+      "p99Ms": 3801.50530848,
+      "maxMs": 3804.817878,
+      "errorRate": 0,
+      "staleReadRate": 0,
+      "workflowP95Ms": 0
+    },
+    {
+      "vus": 50,
+      "requests": 241,
+      "rps": 12.05,
+      "iterationsPerSecond": 12.05,
+      "avgMs": 4710.122546323652,
+      "p50Ms": 3155.587411,
+      "p95Ms": 8881.13918,
+      "p99Ms": 9588.103195399997,
+      "maxMs": 10599.004933,
+      "errorRate": 0.5601659751037344,
+      "staleReadRate": 0,
+      "workflowP95Ms": 0
+    },
+    {
+      "vus": 100,
+      "requests": 603,
+      "rps": 30.15,
+      "iterationsPerSecond": 30.15,
+      "avgMs": 3619.567998515757,
+      "p50Ms": 3014.203511,
+      "p95Ms": 7483.181669599999,
+      "p99Ms": 8800.23500108,
+      "maxMs": 10096.116159,
+      "errorRate": 0.8490878938640133,
+      "staleReadRate": 0,
+      "workflowP95Ms": 0
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+-- users in demo company
+ users_in_company 
+------------------
+                9
+(1 row)
+
+
+-- 1. colleague directory (GET /api/v1/users)
+                                               QUERY PLAN                                               
+--------------------------------------------------------------------------------------------------------
+ Sort  (cost=1.50..1.54 rows=14 width=155) (actual time=0.568..0.575 rows=9 loops=1)
+   Sort Key: username
+   Sort Method: quicksort  Memory: 26kB
+   Buffers: shared hit=4
+   ->  Seq Scan on users  (cost=0.00..1.24 rows=14 width=155) (actual time=0.026..0.037 rows=9 loops=1)
+         Filter: (active AND (company_id = '5f0c8f3e-6d2a-4b7e-9c41-2a7d3e8b1c05'::uuid))
+         Rows Removed by Filter: 5
+         Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=173
+ Planning Time: 7.453 ms
+ Execution Time: 0.994 ms
+(12 rows)
+
+
+-- 2. current user by id
+                                                      QUERY PLAN                                                       
+-----------------------------------------------------------------------------------------------------------------------
+ Seq Scan on users  (cost=0.06..1.30 rows=1 width=155) (actual time=0.260..0.264 rows=1 loops=1)
+   Filter: (id = $0)
+   Rows Removed by Filter: 13
+   Buffers: shared hit=2
+   InitPlan 1 (returns $0)
+     ->  Limit  (cost=0.00..0.06 rows=1 width=16) (actual time=0.007..0.010 rows=1 loops=1)
+           Buffers: shared hit=1
+           ->  Seq Scan on users users_1  (cost=0.00..1.19 rows=19 width=16) (actual time=0.005..0.007 rows=1 loops=1)
+                 Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=158
+ Planning Time: 1.141 ms
+ Execution Time: 0.644 ms
+(13 rows)
+
+
+-- 3. profile by keycloak id (cache loader)
+                                                      QUERY PLAN                                                       
+-----------------------------------------------------------------------------------------------------------------------
+ Seq Scan on users  (cost=0.06..1.30 rows=1 width=155) (actual time=0.039..0.048 rows=1 loops=1)
+   Filter: ((keycloak_id)::text = ($0)::text)
+   Rows Removed by Filter: 13
+   Buffers: shared hit=2
+   InitPlan 1 (returns $0)
+     ->  Limit  (cost=0.00..0.06 rows=1 width=37) (actual time=0.005..0.011 rows=1 loops=1)
+           Buffers: shared hit=1
+           ->  Seq Scan on users users_1  (cost=0.00..1.19 rows=19 width=37) (actual time=0.003..0.009 rows=1 loops=1)
+                 Filter: (keycloak_id IS NOT NULL)
+                 Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=161
+ Planning Time: 51.583 ms
+ Execution Time: 1.024 ms
+(14 rows)
+

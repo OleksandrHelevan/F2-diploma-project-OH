@@ -1,0 +1,33 @@
+{
+  "run": "failure-backend-instance",
+  "label": "one of two user-service instances is stopped",
+  "injectedAtSecond": 40,
+  "restoredAtSecond": 67,
+  "before": {
+    "from": 25,
+    "to": 40,
+    "requests": 65,
+    "errorPct": 0.0,
+    "p50Ms": 17.0,
+    "p95Ms": 44.0,
+    "maxMs": 61.0
+  },
+  "during": {
+    "from": 40,
+    "to": 67,
+    "requests": 114,
+    "errorPct": 0.0,
+    "p50Ms": 10.0,
+    "p95Ms": 22.0,
+    "maxMs": 2024.0
+  },
+  "after": {
+    "from": 72,
+    "to": 117.3,
+    "requests": 203,
+    "errorPct": 0.0,
+    "p50Ms": 9.0,
+    "p95Ms": 22.0,
+    "maxMs": 747.0
+  }
+}

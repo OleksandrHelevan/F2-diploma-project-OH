@@ -1,0 +1,80 @@
+{
+  "scenario": "scenario-c-workflow",
+  "description": "Complex workflow: list -> account overview (Keycloak + audit, parallel) -> update -> read own write",
+  "run": "single-c",
+  "environment": "defaults",
+  "stageSeconds": 30,
+  "warmupSeconds": 60,
+  "rows": [
+    {
+      "vus": 10,
+      "requests": 4256,
+      "rps": 141.86666666666667,
+      "iterationsPerSecond": 35.46666666666667,
+      "avgMs": 70.12765191893801,
+      "p50Ms": 72.41791699999999,
+      "p95Ms": 203.59700675,
+      "p99Ms": 296.92224705,
+      "maxMs": 482.078656,
+      "errorRate": 0,
+      "staleReadRate": 0.008458646616541353,
+      "workflowP95Ms": 420.5499999999997
+    },
+    {
+      "vus": 25,
+      "requests": 5832,
+      "rps": 194.4,
+      "iterationsPerSecond": 48.6,
+      "avgMs": 129.2486489128945,
+      "p50Ms": 94.710346,
+      "p95Ms": 388.03143385,
+      "p99Ms": 497.6546307099998,
+      "maxMs": 805.459281,
+      "errorRate": 0,
+      "staleReadRate": 0.09190672153635117,
+      "workflowP95Ms": 803.1499999999999
+    },
+    {
+      "vus": 50,
+      "requests": 7144,
+      "rps": 238.13333333333333,
+      "iterationsPerSecond": 60.2,
+      "avgMs": 212.27448132936792,
+      "p50Ms": 111.35664600000001,
+      "p95Ms": 649.0902809999866,
+      "p99Ms": 904.3450397799999,
+      "maxMs": 2277.320583,
+      "errorRate": 0.005599104143337066,
+      "staleReadRate": 0.2842582106455266,
+      "workflowP95Ms": 1399.75
+    },
+    {
+      "vus": 100,
+      "requests": 8810,
+      "rps": 293.6666666666667,
+      "iterationsPerSecond": 91.26666666666667,
+      "avgMs": 344.94501113098744,
+      "p50Ms": 184.660084,
+      "p95Ms": 1299.98865635,
+      "p99Ms": 2197.7661575599996,
+      "maxMs": 3601.884747,
+      "errorRate": 0.12156640181611805,
+      "staleReadRate": 0.5302939412117577,
+      "workflowP95Ms": 3304.8999999999987
+    },
+    {
+      "vus": 200,
+      "requests": 8384,
+      "rps": 279.46666666666664,
+      "iterationsPerSecond": 97.7,
+      "avgMs": 734.6508670054875,
+      "p50Ms": 199.58236699999998,
+      "p95Ms": 2961.3910762999726,
+      "p99Ms": 9404.36443113,
+      "maxMs": 13600.035338,
+      "errorRate": 0.20145515267175573,
+      "staleReadRate": 0.5563607085346216,
+      "workflowP95Ms": 6304.7
+    }
+  ]
+}

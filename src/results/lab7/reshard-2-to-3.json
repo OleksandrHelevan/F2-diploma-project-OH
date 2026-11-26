@@ -1,0 +1,15 @@
+﻿{
+    "fromShards":  2,
+    "toShards":  3,
+    "totalRows":  200000,
+    "modulo":  {
+                   "movedBucketsPct":  66.41,
+                   "movedRows":  132978,
+                   "movedRowsPct":  66.49
+               },
+    "consistent":  {
+                       "movedBucketsPct":  29.3,
+                       "movedRows":  58660,
+                       "movedRowsPct":  29.33
+                   }
+}

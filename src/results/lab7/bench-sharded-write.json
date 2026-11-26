@@ -1,0 +1,52 @@
+{
+  "scenario": "lab7-write",
+  "description": "site-service, mode=write, hot share=0",
+  "run": "bench-sharded-write",
+  "environment": "2 shards, key=company, consistent hashing, write",
+  "stageSeconds": 20,
+  "warmupSeconds": 15,
+  "rows": [
+    {
+      "vus": 10,
+      "requests": 8386,
+      "rps": 419.3,
+      "iterationsPerSecond": 419.3,
+      "avgMs": 23.51236805950405,
+      "p50Ms": 11.184851,
+      "p95Ms": 76.19206750000001,
+      "p99Ms": 88.60251444999997,
+      "maxMs": 107.131807,
+      "errorRate": 0,
+      "staleReadRate": 0,
+      "workflowP95Ms": 0
+    },
+    {
+      "vus": 50,
+      "requests": 8566,
+      "rps": 428.3,
+      "iterationsPerSecond": 428.3,
+      "avgMs": 116.32950783271055,
+      "p50Ms": 99.74420599999999,
+      "p95Ms": 294.85500724999997,
+      "p99Ms": 391.95869265000005,
+      "maxMs": 502.634017,
+      "errorRate": 0,
+      "staleReadRate": 0,
+      "workflowP95Ms": 0
+    },
+    {
+      "vus": 100,
+      "requests": 11093,
+      "rps": 554.65,
+      "iterationsPerSecond": 554.65,
+      "avgMs": 181.2397928761379,
+      "p50Ms": 105.379936,
+      "p95Ms": 493.0330264,
+      "p99Ms": 689.9866118799999,
+      "maxMs": 1288.851546,
+      "errorRate": 0,
+      "staleReadRate": 0,
+      "workflowP95Ms": 0
+    }
+  ]
+}

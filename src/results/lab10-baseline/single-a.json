@@ -1,0 +1,80 @@
+{
+  "scenario": "scenario-a-read",
+  "description": "Read-intensive: own profile (cache) + colleague directory (DB read, replica in Lab 6)",
+  "run": "single-a",
+  "environment": "defaults",
+  "stageSeconds": 30,
+  "warmupSeconds": 60,
+  "rows": [
+    {
+      "vus": 10,
+      "requests": 10719,
+      "rps": 357.3,
+      "iterationsPerSecond": 119.1,
+      "avgMs": 27.78896522231547,
+      "p50Ms": 5.563337,
+      "p95Ms": 90.31757780000001,
+      "p99Ms": 96.48764114,
+      "maxMs": 186.336616,
+      "errorRate": 0,
+      "staleReadRate": 0,
+      "workflowP95Ms": 0
+    },
+    {
+      "vus": 25,
+      "requests": 14487,
+      "rps": 482.9,
+      "iterationsPerSecond": 160.96666666666667,
+      "avgMs": 51.62124844301799,
+      "p50Ms": 13.609727,
+      "p95Ms": 112.43537909999996,
+      "p99Ms": 196.51183948,
+      "maxMs": 477.825091,
+      "errorRate": 0,
+      "staleReadRate": 0,
+      "workflowP95Ms": 0
+    },
+    {
+      "vus": 50,
+      "requests": 21054,
+      "rps": 701.8,
+      "iterationsPerSecond": 233.93333333333334,
+      "avgMs": 71.11769538178046,
+      "p50Ms": 85.73695649999999,
+      "p95Ms": 196.31632875,
+      "p99Ms": 292.76754065000006,
+      "maxMs": 499.200263,
+      "errorRate": 0,
+      "staleReadRate": 0,
+      "workflowP95Ms": 0
+    },
+    {
+      "vus": 100,
+      "requests": 21048,
+      "rps": 701.6,
+      "iterationsPerSecond": 233.86666666666667,
+      "avgMs": 142.82985620401053,
+      "p50Ms": 17.334811,
+      "p95Ms": 500.68735929999997,
+      "p99Ms": 889.06099154,
+      "maxMs": 1605.270325,
+      "errorRate": 0,
+      "staleReadRate": 0,
+      "workflowP95Ms": 0
+    },
+    {
+      "vus": 200,
+      "requests": 20232,
+      "rps": 674.4,
+      "iterationsPerSecond": 224.8,
+      "avgMs": 299.46056276137114,
+      "p50Ms": 96.1134845,
+      "p95Ms": 1208.0982008000008,
+      "p99Ms": 2488.5306753999976,
+      "maxMs": 6495.582966,
+      "errorRate": 0.00019770660340055358,
+      "staleReadRate": 0,
+      "workflowP95Ms": 0
+    }
+  ]
+}

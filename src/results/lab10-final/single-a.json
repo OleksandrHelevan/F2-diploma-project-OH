@@ -1,0 +1,80 @@
+{
+  "scenario": "scenario-a-read",
+  "description": "Read-intensive: own profile (cache) + colleague directory (DB read, replica in Lab 6)",
+  "run": "single-a",
+  "environment": "defaults",
+  "stageSeconds": 30,
+  "warmupSeconds": 60,
+  "rows": [
+    {
+      "vus": 10,
+      "requests": 9822,
+      "rps": 327.4,
+      "iterationsPerSecond": 109.13333333333334,
+      "avgMs": 30.381864426084245,
+      "p50Ms": 6.009046,
+      "p95Ms": 88.80847999999999,
+      "p99Ms": 94.49041862999995,
+      "maxMs": 1793.880331,
+      "errorRate": 0,
+      "staleReadRate": 0,
+      "workflowP95Ms": 0
+    },
+    {
+      "vus": 25,
+      "requests": 13659,
+      "rps": 455.3,
+      "iterationsPerSecond": 151.76666666666668,
+      "avgMs": 54.656204781169954,
+      "p50Ms": 83.327523,
+      "p95Ms": 101.99055499999993,
+      "p99Ms": 188.62666030000005,
+      "maxMs": 389.441885,
+      "errorRate": 0,
+      "staleReadRate": 0,
+      "workflowP95Ms": 0
+    },
+    {
+      "vus": 50,
+      "requests": 18606,
+      "rps": 620.2,
+      "iterationsPerSecond": 206.73333333333332,
+      "avgMs": 80.54327335364904,
+      "p50Ms": 94.136725,
+      "p95Ms": 193.18228025000002,
+      "p99Ms": 212.8627813500004,
+      "maxMs": 490.532491,
+      "errorRate": 0,
+      "staleReadRate": 0,
+      "workflowP95Ms": 0
+    },
+    {
+      "vus": 100,
+      "requests": 24345,
+      "rps": 811.5,
+      "iterationsPerSecond": 270.5,
+      "avgMs": 123.47576800920156,
+      "p50Ms": 101.310134,
+      "p95Ms": 292.717968,
+      "p99Ms": 394.7719122800001,
+      "maxMs": 795.658235,
+      "errorRate": 0,
+      "staleReadRate": 0,
+      "workflowP95Ms": 0
+    },
+    {
+      "vus": 200,
+      "requests": 26247,
+      "rps": 874.9,
+      "iterationsPerSecond": 291.6333333333333,
+      "avgMs": 230.48157015262723,
+      "p50Ms": 194.445249,
+      "p95Ms": 596.9570494,
+      "p99Ms": 802.3179033600003,
+      "maxMs": 1910.932963,
+      "errorRate": 0,
+      "staleReadRate": 0,
+      "workflowP95Ms": 0
+    }
+  ]
+}

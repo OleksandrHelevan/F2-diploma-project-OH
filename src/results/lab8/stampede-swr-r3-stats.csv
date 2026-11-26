@@ -1,0 +1,21 @@
+﻿timestamp,container,cpu_percent,memory
+2026-11-24T18:30:12.0361535+02:00,bricklayers-user-service-2,200.96,497.6MiB / 7.573GiB
+2026-11-24T18:30:12.0361535+02:00,bricklayers-user-service-1,218.23,478.5MiB / 7.573GiB
+2026-11-24T18:30:12.0361535+02:00,bricklayers-site-service-1,4.52,325.8MiB / 7.573GiB
+2026-11-24T18:30:12.0361535+02:00,bricklayers-sites-db-b-1,0.08,34.18MiB / 7.573GiB
+2026-11-24T18:30:12.0361535+02:00,bricklayers-sites-db-a-1,1.61,34.3MiB / 7.573GiB
+2026-11-24T18:30:12.0361535+02:00,bricklayers-rabbitmq-1,0.23,35.11MiB / 7.573GiB
+2026-11-24T18:30:12.0361535+02:00,bricklayers-lb-1,32.03,19.13MiB / 7.573GiB
+2026-11-24T18:30:12.0361535+02:00,bricklayers-users-db-replica,9.48,41.19MiB / 7.573GiB
+2026-11-24T18:30:12.0361535+02:00,bricklayers-notification-service-1,0.43,273MiB / 7.573GiB
+2026-11-24T18:30:12.0361535+02:00,bricklayers-chat-service-1,2.68,232.6MiB / 7.573GiB
+2026-11-24T18:30:12.0361535+02:00,bricklayers-notification-service-2,0.41,319.6MiB / 7.573GiB
+2026-11-24T18:30:12.0361535+02:00,bricklayers-chat-service-2,0.56,222.2MiB / 7.573GiB
+2026-11-24T18:30:12.0361535+02:00,bricklayers-users-db,0.25,45.89MiB / 7.573GiB
+2026-11-24T18:30:12.0361535+02:00,bricklayers-keycloak,0.38,316.6MiB / 7.573GiB
+2026-11-24T18:30:12.0361535+02:00,bricklayers-keycloak-swagger,0.00,3.844MiB / 7.573GiB
+2026-11-24T18:30:12.0361535+02:00,bricklayers-notifications-db-1,1.77,48.88MiB / 7.573GiB
+2026-11-24T18:30:12.0361535+02:00,bricklayers-market-db,0.00,6.875MiB / 7.573GiB
+2026-11-24T18:30:12.0361535+02:00,bricklayers-redis-1,3.42,8.973MiB / 7.573GiB
+2026-11-24T18:30:12.0361535+02:00,bricklayers-mailpit-1,0.00,36.13MiB / 7.573GiB
+2026-11-24T18:30:12.0361535+02:00,bricklayers-load-run-611ba8a019ef,50.04,133.7MiB / 7.573GiB
