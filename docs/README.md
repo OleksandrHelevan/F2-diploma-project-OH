@@ -10,7 +10,8 @@
 | [0_intro.md](./0_intro.md) | Вступ: актуальність, об'єкт, предмет, мета, завдання |
 | [1_analysis.md](./1_analysis.md) | Розділ 1: підходи, аналоги, As-Is, To-Be, Core Features, NFRs |
 | [srs.md](./srs.md) | Software Requirements Specification за ISO/IEC/IEEE 29148: контекст, 30 функціональних вимог, NFRs Matrix, критерії верифікації, глосарій |
-| [2_design.md](./2_design.md) | Розділ 2. Проєктування: C4 Model (Context, Container, Component), реєстр ADR |
+| [2_design.md](./2_design.md) | Розділ 2. Проєктування: C4 Model (Context, Container, Component), реєстр ADR, моделі даних, API-контракти, алгоритми критичних вузлів, інтеграційний аудит |
+| [api/openapi.yaml](./api/openapi.yaml) | OpenAPI 3.0.3: PWA → API Gateway → attendance-service, order-service |
 | [adr/](./adr/README.md) | Architecture Decision Records: [ADR-001 — Apache Kafka](./adr/0001-choice-of-technology.md) |
 | [3_implementation.md](./3_implementation.md) | Розділ 3. Реалізація та тестування (у розробці) |
 | [4_conclusions.md](./4_conclusions.md) | Висновки (у розробці) |
@@ -22,6 +23,10 @@
 | C4 Level 1 — System Context | [2_design.md#diagram-level1](./2_design.md#diagram-level1) |
 | C4 Level 2 — Container | [2_design.md#diagram-level2](./2_design.md#diagram-level2) |
 | C4 Level 3 — Component (attendance-service) | [2_design.md#diagram-level3](./2_design.md#diagram-level3) |
+| 2.4. Моделі даних (ERD, Redis, індекси) | [2_design.md#data-model](./2_design.md#data-model) |
+| 2.5. API-контракти | [2_design.md#api-contracts](./2_design.md#api-contracts), [api/openapi.yaml](./api/openapi.yaml) |
+| 2.6. Алгоритми: check-in, Saga, LLM-оцінка | [2_design.md#algorithms](./2_design.md#algorithms) |
+| 2.7. Production Readiness Report | [2_design.md#integration-audit](./2_design.md#integration-audit) |
 | Трасування вимог в архітектуру | [srs.md, розділ 6](./srs.md#6-трасування-вимог-в-архітектуру) |
 
 ## Стан календарного плану
@@ -29,9 +34,10 @@
 | № | Етап | Статус |
 | --- | --- | --- |
 | 1 | Аналіз предметної області та аналогів, формування вимог (SLO) | Done |
-| 2 | Обґрунтування архітектурного стилю та стеку, реєстр ADR | In Progress |
-| 3 | Проєктування архітектури системи: C4 Model, UML-діаграми | In Progress |
-| 4 | Модель даних PostgreSQL/PostGIS, специфікації API (OpenAPI, AsyncAPI) | To Do |
+| 2 | Обґрунтування архітектурного стилю та стеку, реєстр ADR | Done |
+| 3 | Проєктування архітектури системи: C4 Model, UML-діаграми | Done |
+| 4 | Модель даних PostgreSQL/PostGIS, специфікації API (OpenAPI) | Done |
+| 5 | Алгоритмізація критичних вузлів: Saga, геоверифікація, Circuit Breaker — Done; Outbox/DLQ, AsyncAPI | In Progress |
 
 Повний календарний план: [README.md](../README.md#календарний-план).
 

@@ -4,11 +4,11 @@
 | --- | --- |
 | Система | Bricklayers — розподілена платформа управління будівельним проєктом (PWA) |
 | Стандарт | ISO/IEC/IEEE 29148:2018 (Software Requirements Specification) |
-| Версія | 1.0 |
+| Версія | 1.1 (24.11.2026: SRS-FUN-18, SRS-FUN-20, SRS-NFR-QUAL-04 узгоджено за результатами інтеграційного аудиту, [2_design.md#integration-audit](./2_design.md#integration-audit)) |
 | Статус | Approved |
 | Дата | 10.11.2026 |
 | Автор | Гелеван О. В. |
-| Пов'язані документи | [Розділ 1. Аналіз](./1_analysis.md), [Розділ 2. Проєктування](./2_design.md), [ADR-001](./adr/0001-choice-of-technology.md) |
+| Пов'язані документи | [Розділ 1. Аналіз](./1_analysis.md), [Розділ 2. Проєктування](./2_design.md), [ADR-001](./adr/0001-choice-of-technology.md), [OpenAPI](./api/openapi.yaml) |
 
 ## 1. Вступ
 
@@ -95,9 +95,9 @@ Bricklayers автоматизує три облікові контури буд
 | <a id="srs-fun-15"></a>SRS-FUN-15 | Система повинна дозволяти прорабу створювати заявку на матеріали з позиціями каталогу, кількістю та бажаною датою поставки. | M | Core Feature 4 |
 | <a id="srs-fun-16"></a>SRS-FUN-16 | Система повинна обробляти повторний запит на створення заявки з тим самим заголовком `Idempotency-Key` протягом 24 год без створення дубліката. | M | Gap Analysis (ШІ-аудит) |
 | <a id="srs-fun-17"></a>SRS-FUN-17 | Система повинна дозволяти замовнику погодити або відхилити заявку з обов'язковим коментарем при відхиленні. | M | Core Feature 4 |
-| <a id="srs-fun-18"></a>SRS-FUN-18 | Система повинна координувати життєвий цикл погодженої заявки оркестрованою Saga зі станами «Створено → Погоджено → Передано постачальнику → Підтверджено → Прийнято / Прийнято з розбіжністю / Скасовано». | M | Core Feature 4 |
+| <a id="srs-fun-18"></a>SRS-FUN-18 | Система повинна координувати життєвий цикл погодженої заявки оркестрованою Saga зі станами «Створено → Погоджено → Передано постачальнику → Підтверджено → Прийнято / Прийнято з розбіжністю», термінальними станами «Відхилено» (рішення замовника щодо нової заявки) і «Скасовано» та станом «Потребує повторного погодження» після компенсації (`CREATED`, `APPROVED`, `SENT_TO_SUPPLIER`, `CONFIRMED`, `ACCEPTED`, `ACCEPTED_WITH_DISCREPANCY`, `REJECTED`, `CANCELLED`, `REAPPROVAL_REQUIRED`). | M | Core Feature 4 |
 | <a id="srs-fun-19"></a>SRS-FUN-19 | Система повинна фіксувати снапшот ціни кожної позиції на момент підтвердження замовлення постачальником. | M | Core Feature 4 |
-| <a id="srs-fun-20"></a>SRS-FUN-20 | Система повинна повертати заявку на повторне погодження замовником, якщо підтверджена ціна відхиляється від ціни заявки більш ніж на N % (за замовчуванням 5 %), виконуючи компенсуючу транзакцію скасування замовлення. | M | Core Feature 4 |
+| <a id="srs-fun-20"></a>SRS-FUN-20 | Система повинна переводити заявку в стан «Потребує повторного погодження» (`REAPPROVAL_REQUIRED`), якщо підтверджена ціна відхиляється від ціни заявки більш ніж на N % (за замовчуванням 5 %), виконуючи компенсуючу транзакцію скасування замовлення. | M | Core Feature 4 |
 | <a id="srs-fun-21"></a>SRS-FUN-21 | Система повинна реєструвати при прийманні фактичну кількість кожної позиції та розбіжність «факт/заявка». | M | Core Feature 4 |
 
 ### 3.4. Завдання
@@ -197,7 +197,7 @@ Bricklayers автоматизує три облікові контури буд
 | <a id="srs-nfr-qual-01"></a>SRS-NFR-QUAL-01 | Покриття коду | ≥ 80 % рядків у доменних сервісах, ≥ 70 % у PWA |
 | <a id="srs-nfr-qual-02"></a>SRS-NFR-QUAL-02 | Статичний аналіз | SonarQube Quality Gate: Passed; 0 issues рівня Blocker/Critical |
 | <a id="srs-nfr-qual-03"></a>SRS-NFR-QUAL-03 | Контракти | 100 % міжсервісних REST- та Kafka-контрактів покрито consumer-driven тестами |
-| <a id="srs-nfr-qual-04"></a>SRS-NFR-QUAL-04 | Документація API | OpenAPI 3.1 для REST, AsyncAPI 3.0 для Kafka-топіків; генерується в CI |
+| <a id="srs-nfr-qual-04"></a>SRS-NFR-QUAL-04 | Документація API | OpenAPI 3.0.3 для REST ([api/openapi.yaml](./api/openapi.yaml), `redocly lint` без помилок), AsyncAPI 3.0 для Kafka-топіків; серверні стаби та клієнтський SDK генеруються в CI |
 
 ### 4.8. Інфраструктура (INFRA)
 
@@ -256,6 +256,8 @@ Bricklayers автоматизує три облікові контури буд
 | SRS-FUN-27 – SRS-FUN-28 | report-service, Object Storage |
 | SRS-FUN-29 | notification-service, Apache Kafka ([ADR-001](./adr/0001-choice-of-technology.md)) |
 | SRS-FUN-30 | PWA Client |
+
+Деталізацію вимог до рівня даних, контрактів і алгоритмів наведено в [2_design.md](./2_design.md): SRS-FUN-06 – SRS-FUN-14 → `attendance_db` ([2.4.3](./2_design.md#erd-attendance)), операції тегу `Attendance` ([openapi.yaml](./api/openapi.yaml)), [алгоритм check-in](./2_design.md#algorithm-checkin); SRS-FUN-15 – SRS-FUN-21 → `order_db` ([2.4.4](./2_design.md#erd-order)), операції тегу `Material Requests`, [алгоритм Saga](./2_design.md#algorithm-saga); SRS-FUN-24 – SRS-FUN-26 → `ai_db` ([2.4.5](./2_design.md#erd-other)), [алгоритм LLM-оцінки](./2_design.md#algorithm-llm).
 
 ## 7. Glossary (Глосарій)
 
