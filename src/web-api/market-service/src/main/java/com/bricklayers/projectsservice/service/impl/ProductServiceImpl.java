@@ -6,12 +6,18 @@ import com.bricklayers.projectsservice.service.ProductService;
 import jakarta.annotation.PostConstruct;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ProductServiceImpl implements ProductService {
@@ -107,9 +113,16 @@ public class ProductServiceImpl implements ProductService {
     @Override
     @Transactional
     public void delete(UUID id) {
-        if (!productRepository.existsById(id)) {
-            throw new EntityNotFoundException("Product with id " + id + " not found");
-        }
-        productRepository.deleteById(id);
+        Product product = getById(id);
+        productRepository.delete(product);
+
+        // audit of deletion: who (from JWT -> SecurityContextHolder) and when
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        String who = auth != null ? auth.getName() : "system";
+        String authorities = auth != null
+                ? auth.getAuthorities().stream().map(GrantedAuthority::getAuthority).toList().toString()
+                : "[]";
+        log.info("AUDIT: product '{}' (id={}) was DELETED by {} {} at {}",
+                product.getName(), id, who, authorities, LocalDateTime.now());
     }
 }

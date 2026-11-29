@@ -2,6 +2,10 @@ spring:
   application:
     name: market-service
 
+  web:
+    error:
+      include-message: always
+
   datasource:
     url: jdbc:postgresql://localhost:5434/market_db
     username: market
