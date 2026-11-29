@@ -4,6 +4,7 @@ import com.bricklayers.grpc.users.GetUserReply;
 import com.bricklayers.grpc.users.GetUserRequest;
 import com.bricklayers.grpc.users.UserDirectoryGrpc;
 import com.bricklayers.siteservice.client.RemoteUser;
+import com.bricklayers.siteservice.client.UserDirectoryRejectedException;
 import com.bricklayers.siteservice.client.UserDirectoryUnavailableException;
 import com.bricklayers.siteservice.client.UserLookup;
 import com.bricklayers.siteservice.client.UserNotFoundException;
@@ -40,8 +41,13 @@ public class GrpcUserLookup implements UserLookup {
                     .getUser(GetUserRequest.newBuilder().setUserId(userId.toString()).build());
             return toRemoteUser(reply);
         } catch (StatusRuntimeException failure) {
-            if (failure.getStatus().getCode() == Status.Code.NOT_FOUND) {
+            Status.Code code = failure.getStatus().getCode();
+            if (code == Status.Code.NOT_FOUND) {
                 throw new UserNotFoundException(userId);
+            }
+            if (code == Status.Code.UNAUTHENTICATED || code == Status.Code.PERMISSION_DENIED
+                    || code == Status.Code.INVALID_ARGUMENT) {
+                throw new UserDirectoryRejectedException("gRPC", failure);
             }
             throw new UserDirectoryUnavailableException("gRPC", failure);
         }

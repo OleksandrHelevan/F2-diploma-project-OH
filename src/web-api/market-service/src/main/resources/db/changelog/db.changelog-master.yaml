@@ -5,3 +5,5 @@ databaseChangeLog:
       file: db/changelog/changes/002-add-products-indexes.yaml
   - include:
       file: db/changelog/changes/003-add-audit-columns-to-products.yaml
+  - include:
+      file: db/changelog/changes/004-create-users-table.yaml

@@ -10,7 +10,6 @@ services:
       POSTGRES_PASSWORD: ${USERS_DB_PASSWORD:-users_password}
     ports:
       - "${POSTGRES_PORT:-5433}:5432"
-    # Lab 6: primary of the users_db replication topology (asynchronous streaming replication).
     command:
       - postgres
       - -c
@@ -33,7 +32,6 @@ services:
       timeout: ${DB_HEALTHCHECK_TIMEOUT:-5s}
       retries: ${DB_HEALTHCHECK_RETRIES:-10}
 
-  # Lab 6: creates the replication role and slot on the primary (idempotent, runs once per `up`).
   users-db-replication-setup:
     image: postgres:${POSTGRES_VERSION:-16-alpine}
     depends_on:
@@ -59,7 +57,6 @@ services:
       - /replication-setup.sql
     restart: "no"
 
-  # Lab 6: hot-standby read replica of users_db. REPLICA_APPLY_DELAY (e.g. 3s) emulates replication lag.
   postgres-users-replica:
     image: postgres:${POSTGRES_VERSION:-16-alpine}
     container_name: ${POSTGRES_REPLICA_CONTAINER_NAME:-bricklayers-users-db-replica}
@@ -86,7 +83,6 @@ services:
       start_period: 30s
     restart: unless-stopped
 
-  # Lab 6 read-scaling experiment only: a second hot standby (`--profile replica2`), no replication slot.
   postgres-users-replica-2:
     image: postgres:${POSTGRES_VERSION:-16-alpine}
     container_name: bricklayers-users-db-replica-2
@@ -157,7 +153,6 @@ services:
       retries: 10
     restart: unless-stopped
 
-  # Lab 5: SMTP sink for notification e-mails. Web UI: http://localhost:8025
   mailpit:
     image: axllent/mailpit:v1.27
     ports:
@@ -169,7 +164,6 @@ services:
       retries: 10
     restart: unless-stopped
 
-  # Database of notification-service (outbox + Quartz job store)
   notifications-db:
     image: postgres:${POSTGRES_VERSION:-16-alpine}
     environment:
@@ -185,7 +179,6 @@ services:
       retries: 10
     restart: unless-stopped
 
-  # Labs 5-6: e-mail notifications. Internal API only (no load-balancer route); replicas form one Quartz cluster.
   notification-service:
     build:
       context: ./web-api

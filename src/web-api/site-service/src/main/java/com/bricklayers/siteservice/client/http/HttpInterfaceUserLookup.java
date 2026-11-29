@@ -1,6 +1,7 @@
 package com.bricklayers.siteservice.client.http;
 
 import com.bricklayers.siteservice.client.RemoteUser;
+import com.bricklayers.siteservice.client.UserDirectoryRejectedException;
 import com.bricklayers.siteservice.client.UserDirectoryUnavailableException;
 import com.bricklayers.siteservice.client.UserLookup;
 import com.bricklayers.siteservice.client.UserNotFoundException;
@@ -26,6 +27,8 @@ public class HttpInterfaceUserLookup implements UserLookup {
             return user;
         } catch (HttpClientErrorException.NotFound notFound) {
             throw new UserNotFoundException(userId);
+        } catch (HttpClientErrorException rejected) {
+            throw new UserDirectoryRejectedException("HTTP interface", rejected);
         } catch (RestClientException failure) {
             throw new UserDirectoryUnavailableException("HTTP interface", failure);
         }

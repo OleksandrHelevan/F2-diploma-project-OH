@@ -10,7 +10,12 @@
 
     <artifactId>site-service</artifactId>
     <name>site-service</name>
-    <description>Construction sites: lifecycle, foreman assignment, events to RabbitMQ (Lab 8), user lookup over HTTP / Feign / gRPC (Lab 9)</description>
+    <description>Construction sites: lifecycle, foreman assignment, events to RabbitMQ (Lab 8), user lookup over HTTP / Feign / gRPC (Lab 9), resilience (Lab 10)</description>
+
+    <properties>
+        <resilience4j.version>2.4.0</resilience4j.version>
+        <shedlock.version>7.10.1</shedlock.version>
+    </properties>
 
     <dependencies>
         <dependency>
@@ -71,6 +76,27 @@
         <dependency>
             <groupId>io.grpc</groupId>
             <artifactId>grpc-stub</artifactId>
+        </dependency>
+
+        <!-- Lab 10: resilience (Retry + Circuit Breaker around UserLookup, ShedLock for @Scheduled) -->
+        <dependency>
+            <groupId>io.github.resilience4j</groupId>
+            <artifactId>resilience4j-spring-boot4</artifactId>
+            <version>${resilience4j.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-aspectj</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>net.javacrumbs.shedlock</groupId>
+            <artifactId>shedlock-spring</artifactId>
+            <version>${shedlock.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>net.javacrumbs.shedlock</groupId>
+            <artifactId>shedlock-provider-jdbc-template</artifactId>
+            <version>${shedlock.version}</version>
         </dependency>
 
         <dependency>

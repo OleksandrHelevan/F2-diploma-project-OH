@@ -57,6 +57,17 @@ app:
         username: ${SHARD_B_USER:sites_service}
         password: ${SHARD_B_PASSWORD:sites_password}
         pool-size: ${SHARD_POOL_SIZE:10}
+  # Lab 10, tasks 2-3: Idempotency-Key on POST /api/v1/sites and the ShedLock-protected cleanup job
+  idempotency:
+    paths: /api/v1/sites
+    in-progress-timeout: ${IDEMPOTENCY_IN_PROGRESS_TIMEOUT:30s}
+    ttl: ${IDEMPOTENCY_TTL:24h}
+    cleanup-enabled: ${IDEMPOTENCY_CLEANUP_ENABLED:true}
+    cleanup-initial-delay: ${IDEMPOTENCY_CLEANUP_INITIAL_DELAY:10s}
+    cleanup-interval: ${IDEMPOTENCY_CLEANUP_INTERVAL:20s}
+    cleanup-work: ${IDEMPOTENCY_CLEANUP_WORK:2s}
+    cleanup-lock-at-least: ${IDEMPOTENCY_CLEANUP_LOCK_AT_LEAST:15s}
+    cleanup-lock-at-most: ${IDEMPOTENCY_CLEANUP_LOCK_AT_MOST:2m}
   outbox:
     relay-enabled: ${OUTBOX_RELAY_ENABLED:true}
     relay-interval: ${OUTBOX_RELAY_INTERVAL:500ms}
@@ -71,6 +82,47 @@ users:
   timeout:
     connect: ${USERS_CONNECT_TIMEOUT:1s}
     read: ${USERS_READ_TIMEOUT:2s}
+
+# Lab 10, task 1: every number of the Retry and Circuit Breaker around UserLookup (ResilientUserLookup).
+# Per-call timeouts (connect 1 s / read or deadline 2 s) are users.timeout.* above.
+resilience4j:
+  retry:
+    instances:
+      userDirectory:
+        max-attempts: ${USERS_RETRY_MAX_ATTEMPTS:3}          # 1 call + 2 retries
+        wait-duration: ${USERS_RETRY_WAIT:200ms}             # pause before the 1st retry
+        enable-exponential-backoff: true
+        exponential-backoff-multiplier: ${USERS_RETRY_BACKOFF_MULTIPLIER:2}   # 200 ms, 400 ms
+        # Only transient failures: connection refused, timeout, 5xx, UNAVAILABLE, DEADLINE_EXCEEDED
+        retry-exceptions:
+          - com.bricklayers.siteservice.client.UserDirectoryUnavailableException
+        # Repeating these gives the same answer
+        ignore-exceptions:
+          - com.bricklayers.siteservice.client.UserNotFoundException
+          - com.bricklayers.siteservice.client.UserDirectoryRejectedException
+          - com.bricklayers.siteservice.client.UserDirectoryCircuitOpenException
+          - io.github.resilience4j.circuitbreaker.CallNotPermittedException
+  circuitbreaker:
+    instances:
+      userDirectory:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: ${USERS_CB_WINDOW_SIZE:10}                       # last N calls
+        minimum-number-of-calls: ${USERS_CB_MINIMUM_CALLS:5}                  # no verdict before N calls
+        failure-rate-threshold: ${USERS_CB_FAILURE_RATE:50}                   # % of failures that opens it
+        wait-duration-in-open-state: ${USERS_CB_OPEN_WAIT:15s}                # how long calls are rejected
+        permitted-number-of-calls-in-half-open-state: ${USERS_CB_HALF_OPEN_CALLS:2}   # probe calls
+        automatic-transition-from-open-to-half-open-enabled: true
+        record-exceptions:
+          - com.bricklayers.siteservice.client.UserDirectoryUnavailableException
+        # "Not found" (and a rejected token) is an answer, not a failure of user-service
+        ignore-exceptions:
+          - com.bricklayers.siteservice.client.UserNotFoundException
+          - com.bricklayers.siteservice.client.UserDirectoryRejectedException
+
+# Lab 10: ShedLock writes "Not executing ... It's locked" when the other replica holds the lock
+logging:
+  level:
+    net.javacrumbs.shedlock.core.DefaultLockingTaskExecutor: DEBUG
 
 keycloak:
   issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8084/realms/bricklayers}

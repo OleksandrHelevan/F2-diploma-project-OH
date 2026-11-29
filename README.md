@@ -91,8 +91,6 @@ flowchart LR
 | 8. Resilience Engineering | Кеш профілів у `user-service`: відтворення Cache Stampede / Avalanche / Penetration і захист (single-flight, distributed lock, stale-while-revalidate, TTL jitter, negative caching) із порівнянням Unprotected vs Protected | [docs/lab8-resilience.md](docs/lab8-resilience.md) |
 | 9. Performance Profiling | Цикл Symptom → Hypothesis → Evidence → Root Cause → Fix → Regression на `user-service`: JFR (CPU flame graph, алокації, GC), `EXPLAIN ANALYZE`, A/B-перевірка | [docs/lab9-profiling.md](docs/lab9-profiling.md), [profiling/](profiling) |
 | 10. Final Optimization | Фінальна архітектура (C4), Request Flow із затримками, Baseline vs Final, атрибуція покращень, межі масштабування, відмови під навантаженням, SPOF, консистентність, вартість складності, Final System Engineering Summary | [docs/lab10-final.md](docs/lab10-final.md) |
-| Extra: Message brokers | `site-service` (об'єкти будівництва) публікує 3 події (реєстрація об'єкта, зміна статусу, передача прорабу) через transactional outbox у RabbitMQ; `notification-service` ідемпотентно перетворює їх на листи; durable-черга, DLQ, адреса брокера зі змінної середовища | [docs/extra-message-brokers.md](docs/extra-message-brokers.md) |
-| Extra: Interservice communication | `site-service` перевіряє прораба в `user-service` через один інтерфейс `UserLookup` з трьома адаптерами: HTTP interface client, Feign, gRPC (`users.client`); таймаути/deadline, `.proto` і gRPC-сервер у `user-service` | [docs/extra-service-clients.md](docs/extra-service-clients.md) |
 | Async (`@Async`) | Окремий `notification-service`; обмежені `ThreadPoolTaskExecutor` в обох сервісах; листи fire-and-forget (передача після commit + outbox); огляд акаунта з двох `@Async` + `thenCombine`; тайм-аути, `AsyncUncaughtExceptionHandler`, 503 при переповненні | [docs/lab5-async.md](docs/lab5-async.md) |
 | Quartz Scheduler | `notification-service`: JDBC job store у кластері, схема `QRTZ_*` через Liquibase; 2 завдання (повтор / очищення листів) / 3 тригери, JobDataMap з пріоритетом тригера, misfire, часовий пояс, ідемпотентність, обмежені повтори | [docs/lab6-quartz.md](docs/lab6-quartz.md) |
 
@@ -111,8 +109,25 @@ docker compose run --rm --no-deps --entrypoint k6 load run /scripts/chat-relay.j
 .\scripts\run-lab8.ps1                            # Lab 8: stampede / avalanche / penetration, захист, ~25 хв
 ..\profiling\profile-lab9.ps1 -Name before         # Lab 9: JFR під навантаженням, flame graph
 .\scripts\run-lab10-failures.ps1                  # Lab 10: відмова інстансу / Redis / репліки під навантаженням
-.\scripts\demo-site-events.ps1                     # Extra: події через RabbitMQ, зупинений консюмер, дубль події
-.\scripts\demo-service-clients.ps1                  # Extra: user-service через HTTP interface client, Feign, gRPC
+.\scripts\demo-site-events.ps1                     # Lab 8 (нова): події через RabbitMQ, зупинений консюмер, дубль події
+.\scripts\demo-service-clients.ps1                  # Lab 9 (нова): user-service через HTTP interface client, Feign, gRPC
+```
+
+### Лаби 8–10 за новою програмою (PDF у корені: `Lab_8_Message_brokers.pdf`, `9_Feign_HTTP_Clients_gRPC.pdf`, `Lab_10_Resilience.pdf`)
+
+Шпаргалка до захисту: [LABS_8_10_DEFENSE.pdf](LABS_8_10_DEFENSE.pdf).
+
+| Лаба | Що зроблено | Звіт |
+|---|---|---|
+| 8. Message brokers | `site-service` (об'єкти будівництва) публікує 3 події (реєстрація об'єкта, зміна статусу, передача прорабу) через transactional outbox у RabbitMQ; `notification-service` ідемпотентно перетворює їх на листи; durable-черга, DLQ, адреса брокера зі змінної середовища | [docs/extra-message-brokers.md](docs/extra-message-brokers.md) |
+| 9. Feign / HTTP clients / gRPC | `site-service` перевіряє прораба в `user-service` через один інтерфейс `UserLookup` з трьома адаптерами: HTTP interface client, Feign, gRPC (`users.client`); таймаути/deadline, `.proto` і gRPC-сервер у `user-service` | [docs/extra-service-clients.md](docs/extra-service-clients.md) |
+| 10. Resilience | `site-service`: декоратор `ResilientUserLookup` над портом `UserLookup` (Resilience4j Retry лише для тимчасових збоїв + Circuit Breaker + fallback → 503 з власним винятком, усі числа в YAML, лог кожної спроби та зміни стану); `Idempotency-Key` для `POST /api/v1/sites` (прив'язка до користувача, 5xx не зберігаються); `@Scheduled` + ShedLock на двох репліках | [docs/lab10-resilience.md](docs/lab10-resilience.md) |
+
+```powershell
+$env:SITE_SERVICE_REPLICAS = '2'; docker compose up -d --build --wait
+.\scripts\demo-site-events.ps1        # Lab 8
+.\scripts\demo-service-clients.ps1    # Lab 9
+.\scripts\demo-resilience.ps1         # Lab 10
 ```
 
 ## Структура

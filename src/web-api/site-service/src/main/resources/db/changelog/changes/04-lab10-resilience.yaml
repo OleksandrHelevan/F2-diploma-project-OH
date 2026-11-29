@@ -1,0 +1,59 @@
+databaseChangeLog:
+  - changeSet:
+      id: 005-create-idempotency-record
+      author: bricklayers
+      comment: >
+        Lab 10: stored responses of POST requests sent with an Idempotency-Key header.
+        The key belongs to a user, so (user_id, idempotency_key) is the primary key.
+        Lives on the control shard (shard-a); the table exists on every shard because all shards share one changelog.
+      changes:
+        - createTable:
+            tableName: idempotency_record
+            columns:
+              - column: { name: user_id, type: VARCHAR(64), constraints: { nullable: false } }
+              - column: { name: idempotency_key, type: VARCHAR(255), constraints: { nullable: false } }
+              - column: { name: request_hash, type: VARCHAR(64), constraints: { nullable: false } }
+              - column: { name: state, type: VARCHAR(16), constraints: { nullable: false } }
+              - column: { name: response_status, type: INT }
+              - column: { name: response_content_type, type: VARCHAR(255) }
+              - column: { name: response_location, type: VARCHAR(512) }
+              - column: { name: response_body, type: TEXT }
+              - column: { name: created_at, type: TIMESTAMP WITH TIME ZONE, defaultValueComputed: now(), constraints: { nullable: false } }
+              - column: { name: completed_at, type: TIMESTAMP WITH TIME ZONE }
+        - addPrimaryKey:
+            tableName: idempotency_record
+            columnNames: user_id, idempotency_key
+            constraintName: pk_idempotency_record
+        - createIndex:
+            tableName: idempotency_record
+            indexName: idx_idempotency_record_created
+            columns:
+              - column: { name: created_at }
+
+  - changeSet:
+      id: 006-create-shedlock
+      author: bricklayers
+      comment: Lab 10 ShedLock table (JdbcTemplateLockProvider default layout)
+      changes:
+        - createTable:
+            tableName: shedlock
+            columns:
+              - column: { name: name, type: VARCHAR(64), constraints: { primaryKey: true, nullable: false } }
+              - column: { name: lock_until, type: TIMESTAMP, constraints: { nullable: false } }
+              - column: { name: locked_at, type: TIMESTAMP, constraints: { nullable: false } }
+              - column: { name: locked_by, type: VARCHAR(255), constraints: { nullable: false } }
+
+  - changeSet:
+      id: 007-create-scheduled-job-run
+      author: bricklayers
+      comment: Lab 10 audit of @Scheduled runs, proves that two instances never run the locked job at the same time
+      changes:
+        - createTable:
+            tableName: scheduled_job_run
+            columns:
+              - column: { name: id, type: BIGINT, autoIncrement: true, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: job_name, type: VARCHAR(64), constraints: { nullable: false } }
+              - column: { name: instance_id, type: VARCHAR(128), constraints: { nullable: false } }
+              - column: { name: started_at, type: TIMESTAMP WITH TIME ZONE, constraints: { nullable: false } }
+              - column: { name: finished_at, type: TIMESTAMP WITH TIME ZONE, constraints: { nullable: false } }
+              - column: { name: affected_rows, type: INT, constraints: { nullable: false } }

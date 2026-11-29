@@ -1,6 +1,7 @@
 package com.bricklayers.siteservice.client.http;
 
 import com.bricklayers.siteservice.client.UserLookup;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
@@ -29,6 +30,7 @@ public class HttpInterfaceClientConfig {
     }
 
     @Bean
+    @Qualifier(UserLookup.TRANSPORT)
     UserLookup httpInterfaceUserLookup(UserDirectoryHttpApi api) {
         return new HttpInterfaceUserLookup(api);
     }

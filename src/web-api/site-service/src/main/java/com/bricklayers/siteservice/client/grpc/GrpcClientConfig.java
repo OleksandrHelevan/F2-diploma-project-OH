@@ -3,6 +3,7 @@ package com.bricklayers.siteservice.client.grpc;
 import com.bricklayers.siteservice.client.UserLookup;
 import io.grpc.ManagedChannel;
 import io.grpc.ManagedChannelBuilder;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
@@ -22,6 +23,7 @@ public class GrpcClientConfig {
     }
 
     @Bean
+    @Qualifier(UserLookup.TRANSPORT)
     UserLookup grpcUserLookup(ManagedChannel userDirectoryChannel,
                               @Value("${users.timeout.read:2s}") Duration deadline) {
         return new GrpcUserLookup(userDirectoryChannel, deadline);

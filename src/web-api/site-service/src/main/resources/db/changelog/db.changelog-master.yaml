@@ -5,3 +5,5 @@ databaseChangeLog:
       file: db/changelog/changes/02-sharding-bucket.yaml
   - include:
       file: db/changelog/changes/03-company-created-index.yaml
+  - include:
+      file: db/changelog/changes/04-lab10-resilience.yaml

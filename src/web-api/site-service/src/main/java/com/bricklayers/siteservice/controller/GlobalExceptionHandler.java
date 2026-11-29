@@ -1,5 +1,6 @@
 package com.bricklayers.siteservice.controller;
 
+import com.bricklayers.siteservice.client.UserDirectoryCircuitOpenException;
 import com.bricklayers.siteservice.client.UserDirectoryUnavailableException;
 import com.bricklayers.siteservice.client.UserNotFoundException;
 import com.bricklayers.siteservice.service.ForemanRejectedException;
@@ -44,6 +45,13 @@ public class GlobalExceptionHandler {
     ResponseEntity<ErrorResponse> userServiceDown(UserDirectoryUnavailableException e) {
         log.warn("{}", e.getMessage());
         return body(HttpStatus.SERVICE_UNAVAILABLE, "user-service is not available, try again later");
+    }
+
+    /** Lab 10: the breaker rejected the call without contacting user-service. */
+    @ExceptionHandler(UserDirectoryCircuitOpenException.class)
+    ResponseEntity<ErrorResponse> userServiceCircuitOpen(UserDirectoryCircuitOpenException e) {
+        log.info("Request rejected by the open circuit breaker");
+        return body(HttpStatus.SERVICE_UNAVAILABLE, "Circuit breaker is OPEN: " + e.getMessage());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

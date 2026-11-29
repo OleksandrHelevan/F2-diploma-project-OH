@@ -14,3 +14,9 @@ spring:
 
 server:
   port: ${SERVER_PORT:8082}
+
+application:
+  security:
+    jwt:
+      secret-key: /CTiZs1Zdpl7OFUGlZgvigkWjNFPiCw7I2DBehrLmI8=
+      expiration: 86400000

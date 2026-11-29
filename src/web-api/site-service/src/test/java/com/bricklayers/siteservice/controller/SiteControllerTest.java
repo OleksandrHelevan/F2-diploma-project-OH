@@ -5,6 +5,7 @@ import com.bricklayers.siteservice.client.UserNotFoundException;
 import com.bricklayers.siteservice.config.SecurityConfig;
 import com.bricklayers.siteservice.domain.ConstructionSite;
 import com.bricklayers.siteservice.domain.SiteStatus;
+import com.bricklayers.siteservice.idempotency.IdempotencyStore;
 import com.bricklayers.siteservice.service.ForemanRejectedException;
 import com.bricklayers.siteservice.service.InvalidStatusTransitionException;
 import com.bricklayers.siteservice.service.SiteNotFoundException;
@@ -40,6 +41,7 @@ class SiteControllerTest {
     @Autowired private MockMvc mvc;
     @MockitoBean private SiteService sites;
     @MockitoBean private JwtDecoder jwtDecoder;
+    @MockitoBean private IdempotencyStore idempotencyStore;
 
     private final UUID foremanId = UUID.randomUUID();
 
