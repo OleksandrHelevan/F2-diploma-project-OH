@@ -32,18 +32,33 @@ public class UserDetailsService implements org.springframework.security.core.use
     @PostConstruct
     void init() {
         userRepository.deleteAll();
+        // fixed ids -> restarting the service never duplicates users
+        userRepository.saveAll(List.of(
+                seed("00000000-0000-0000-0000-000000000001", "Oleksandr", "Helevan",
+                        "oleksandrhelevan@gmail.com", "sanya123", Role.ADMIN),
+                seed("00000000-0000-0000-0000-000000000002", "Vova", "Kovalenko",
+                        "vova@gmail.com", "vova123", Role.FOREMAN),
+                seed("00000000-0000-0000-0000-000000000003", "Vasya", "Shevchenko",
+                        "vasya@gmail.com", "vasya123", Role.BUILDER),
+                seed("00000000-0000-0000-0000-000000000004", "Anton", "Bondarenko",
+                        "anton@gmail.com", "anton123", Role.CUSTOMER),
+                seed("00000000-0000-0000-0000-000000000005", "Nastya", "Melnyk",
+                        "nastya@gmail.com", "nastya123", Role.SUPPLIER)
+        ));
+    }
 
-        User user = User.builder()
-                .id(UUID.randomUUID())
-                .firstName("Oleksandr")
-                .lastName("Helevan")
-                .email("oleksandrhelevan@gmail.com")
-                .password(passwordEncoder.encode("sanya123"))
+    private User seed(String id, String firstName, String lastName,
+                      String email, String rawPassword, Role role) {
+        return User.builder()
+                .id(UUID.fromString(id))
+                .firstName(firstName)
+                .lastName(lastName)
+                .email(email)
+                .password(passwordEncoder.encode(rawPassword))
                 .enabled(true)
                 .accountLocked(false)
-                .roles(List.of(Role.ADMIN))
+                .roles(List.of(role))
                 .build();
-        userRepository.save(user);
     }
 
     @NullMarked
