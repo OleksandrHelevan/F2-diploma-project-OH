@@ -1,16 +1,18 @@
 openapi: 3.0.3
 info:
   title: Bricklayers Public API
-  version: 1.1.0
+  version: 1.2.0
   description: |
     Контракт взаємодії **PWA Client → Ingress → API Gateway → доменні сервіси** (C4 Level 2).
     Специфікація охоплює два критичні бізнес-сценарії:
 
     * **Attendance** (attendance-service): згода на обробку геоданих, QR-сесії, check-in з геопросторовою
       верифікацією, check-out, пакети геокоординат. Вимоги SRS-FUN-06 – SRS-FUN-14.
-    * **Material requests** (order-service): створення заявки з `Idempotency-Key`, погодження/відхилення
-      з оптимістичним блокуванням (`ETag` / `If-Match`), підтвердження цін постачальником (крок Saga),
-      приймання поставки. Вимоги SRS-FUN-15 – SRS-FUN-21.
+    * **Material requests** (order-service): створення заявки з `Idempotency-Key`, список заявок об'єкта
+      з курсорною пагінацією, погодження/відхилення з оптимістичним блокуванням (`ETag` / `If-Match`),
+      підтвердження цін постачальником (крок Saga), приймання поставки. Вимоги SRS-FUN-15 – SRS-FUN-21.
+    * **Progress Reports** (report-service): видача presigned URL для прямого завантаження зображень
+      записів прогресу в Object Storage (MinIO, S3 API). Вимога SRS-FUN-27.
 
     **Автентифікація.** Access-токен JWT (RS256), отриманий у Keycloak за OAuth 2.0 Authorization Code + PKCE,
     передається в заголовку `Authorization: Bearer`. API Gateway валідує підпис за JWKS і виконує грубозернисту
@@ -23,13 +25,32 @@ info:
     **Rate limiting.** 20 запитів/с на користувача (burst 40); check-in — 5 спроб/хв (SRS-NFR-SEC-03).
     Перевищення повертає 429 з `Retry-After`.
 
+    **Розмір запиту.** Тіло JSON-запиту обмежено 64 KiB на Ingress Controller (`proxy-body-size`) і повторно
+    в сервісі; перевищення повертає 413 `PAYLOAD_TOO_LARGE`. Бінарні файли через API не передаються:
+    клієнт отримує presigned URL і завантажує файл безпосередньо в Object
+    Storage; розмір і тип файлу зафіксовано в підписі URL (`createProgressMediaUploadUrls`).
+
+    **Пагінація.** Операції-списки використовують курсорну пагінацію: `limit` (1–50, за замовчуванням 20) і
+    непрозорий `cursor`; відповідь містить `nextCursor` (`null` на останній сторінці).
+
+    **CORS.** PWA-клієнт і API обслуговуються з одного origin (`https://{host}`), тому крос-доменні запити до API
+    не потрібні: API Gateway не повертає `Access-Control-Allow-Origin` для сторонніх origin. Виняток — профіль
+    dev (`http://localhost:5173`, Vite): методи `GET`, `POST`; заголовки `Authorization`, `Content-Type`,
+    `Idempotency-Key`, `If-Match`, `If-None-Match`, `traceparent`; відкриті заголовки `ETag`, `Location`,
+    `Retry-After`, `Idempotent-Replayed`; `Access-Control-Max-Age: 600`; без `Allow-Credentials`.
+    Object Storage має окремий origin, його CORS-політика дозволяє лише `PUT` з origin PWA-клієнта.
+
+    **Доступ до об'єктів.** Ресурс, який не належить об'єктам користувача, повертає 404 `NOT_FOUND`, а не 403,
+    щоб не розкривати факт його існування (OWASP API1:2023 BOLA). Ідентифікатор користувача ніколи не
+    передається в параметрах чи тілі запиту: він визначається з claim `sub` access-токена.
+
     **Типи.** Ідентифікатори — UUID; час — RFC 3339 у UTC; грошові величини та кількості передаються рядком
     з фіксованою кількістю знаків після коми для точного відображення в `numeric(14,2)` / `numeric(12,3)`.
   contact:
     name: Гелеван О. В.
   license:
     name: Proprietary (diploma project)
-    url: https://github.com/OleksandrHelevan/F2-diploma-project
+    url: https://github.com/OleksandrHelevan/F2-diploma-project-OH
 servers:
   - url: https://{host}/api/v1
     description: Ingress Controller кластера Kubernetes
@@ -44,6 +65,8 @@ tags:
     description: Облік присутності з геопросторовою верифікацією (attendance-service)
   - name: Material Requests
     description: Заявки на матеріали та кроки Saga (order-service)
+  - name: Progress Reports
+    description: Зображення записів прогресу, presigned URL Object Storage (report-service)
 
 paths:
   /me/geo-consents:
@@ -78,6 +101,7 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '500': { $ref: '#/components/responses/InternalError' }
 
@@ -112,7 +136,43 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /sites/{siteId}/material-requests:
+    get:
+      tags: [Material Requests]
+      operationId: listSiteMaterialRequests
+      summary: Список заявок об'єкта
+      description: |
+        Повертає заявки об'єкта в порядку спадання `createdAt` (ключ курсора — `createdAt`, `id`).
+        Позиції заявки не повертаються; повне подання — `getMaterialRequest`. Об'єкт, на який користувач
+        не призначений, повертає 404. Ролі: FOREMAN, CUSTOMER (призначені на `siteId`), SUPERADMIN.
+        Вимоги SRS-FUN-15, SRS-FUN-18.
+      x-roles: [FOREMAN, CUSTOMER, SUPERADMIN]
+      parameters:
+        - $ref: '#/components/parameters/SiteId'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - name: status
+          in: query
+          required: false
+          description: Фільтр за статусом заявки
+          schema:
+            $ref: '#/components/schemas/MaterialRequestStatus'
+      responses:
+        '200':
+          description: Сторінка заявок
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaterialRequestPage'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '500': { $ref: '#/components/responses/InternalError' }
 
@@ -124,7 +184,7 @@ paths:
       description: |
         Відкриває робочу сесію за умови: чинний токен QR-сесії, наявність згоди на обробку геоданих,
         активне призначення на об'єкт, незаблокований акаунт, точність GPS ≤ 50 м і належність точки
-        полігону геозони з урахуванням точності (`ST_Covers`). Алгоритм — розділ 2.6.1.
+        полігону геозони з урахуванням точності (`ST_Covers`). Алгоритм — розділ 2.6.7.
         Ролі: WORKER. Вимоги SRS-FUN-07, SRS-FUN-08, SRS-FUN-14. Rate limit: 5 спроб/хв.
       x-roles: [WORKER]
       requestBody:
@@ -169,6 +229,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422':
           description: |
             `QR_TOKEN_INVALID`, `QR_TOKEN_EXPIRED`, `SITE_NOT_ACTIVE`,
@@ -247,6 +308,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '500': { $ref: '#/components/responses/InternalError' }
 
@@ -286,6 +348,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '500': { $ref: '#/components/responses/InternalError' }
 
@@ -343,6 +406,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422': { $ref: '#/components/responses/UnprocessableEntity' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '500': { $ref: '#/components/responses/InternalError' }
@@ -414,6 +478,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '500': { $ref: '#/components/responses/InternalError' }
@@ -428,7 +493,7 @@ paths:
         Сервіс фіксує снапшот ціни кожної позиції (SRS-FUN-19) і обчислює відхилення
         `deviationPct[i] := |confirmed[i] − requested[i]| / requested[i] × 100`. Якщо хоча б одне відхилення
         перевищує `priceTolerancePct`, замовлення скасовується компенсуючою транзакцією, а заявка переходить
-        у `REAPPROVAL_REQUIRED` (SRS-FUN-20). Алгоритм — розділ 2.6.2. Ролі: SUPPLIER — адресат замовлення.
+        у `REAPPROVAL_REQUIRED` (SRS-FUN-20). Алгоритм — розділ 2.6.8. Ролі: SUPPLIER — адресат замовлення.
       x-roles: [SUPPLIER]
       parameters:
         - $ref: '#/components/parameters/OrderId'
@@ -450,6 +515,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422': { $ref: '#/components/responses/UnprocessableEntity' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '500': { $ref: '#/components/responses/InternalError' }
@@ -489,8 +555,42 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422': { $ref: '#/components/responses/UnprocessableEntity' }
         '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /progress-media/upload-urls:
+    post:
+      tags: [Progress Reports]
+      operationId: createProgressMediaUploadUrls
+      summary: Отримати presigned URL для завантаження зображень запису прогресу
+      description: |
+        Резервує записи `progress_media` зі статусом `PENDING_UPLOAD` і повертає для кожного файлу presigned URL
+        методу `PUT` з терміном дії 5 хв. Підпис URL фіксує `Content-Type`, `Content-Length` і контрольну суму
+        SHA-256, тому Object Storage відхиляє файл іншого типу, розміру чи вмісту. До 10 файлів розміром
+        ≤ 10 МБ (10 485 760 байт) кожен. Зображення, не прив'язані до запису прогресу протягом 24 год,
+        видаляються плановим завданням. Ролі: FOREMAN, призначений на `siteId`. Вимога SRS-FUN-27.
+      x-roles: [FOREMAN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MediaUploadRequest'
+      responses:
+        '201':
+          description: Зображення зарезервовано, URL видано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MediaUploadResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '500': { $ref: '#/components/responses/InternalError' }
 
@@ -562,6 +662,24 @@ components:
       schema:
         type: string
         pattern: '^"\d{1,19}"$'
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: Кількість елементів сторінки
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+        default: 20
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: Непрозорий курсор з `nextCursor` попередньої сторінки (base64url, підписаний сервером)
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9_-]{16,256}$'
 
   headers:
     Location:
@@ -610,13 +728,13 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
     Forbidden:
-      description: '`FORBIDDEN` — роль не дозволяє операцію; `SITE_ACCESS_DENIED` — ресурс не належить об''єкту користувача'
+      description: '`FORBIDDEN` — роль не дозволяє операцію; `SITE_ACCESS_DENIED` — користувач не призначений на об''єкт, переданий у тілі запиту; `USER_BLOCKED` — акаунт заблоковано'
       content:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
     NotFound:
-      description: '`NOT_FOUND` — ресурс не існує (також повертається замість 403, якщо факт існування ресурсу не можна розкривати)'
+      description: '`NOT_FOUND` — ресурс не існує або не належить об''єктам, на які призначено користувача (захист від BOLA/IDOR)'
       content:
         application/problem+json:
           schema:
@@ -643,6 +761,12 @@ components:
       description: |
         Бізнес-правило порушено: `IDEMPOTENCY_KEY_REUSED`, `ITEMS_MISMATCH`, `SITE_NOT_ACTIVE`,
         `QR_TOKEN_INVALID`, `QR_TOKEN_EXPIRED`, `OUTSIDE_GEOFENCE`
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    PayloadTooLarge:
+      description: '`PAYLOAD_TOO_LARGE` — тіло запиту перевищує 64 KiB (Ingress Controller, сервіс)'
       content:
         application/problem+json:
           schema:
@@ -964,6 +1088,43 @@ components:
         version:
           type: integer
           format: int64
+    MaterialRequestSummary:
+      type: object
+      required: [id, siteId, supplierId, status, desiredDeliveryDate, itemCount, createdAt, version]
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        siteId:
+          $ref: '#/components/schemas/Uuid'
+        supplierId:
+          $ref: '#/components/schemas/Uuid'
+        status:
+          $ref: '#/components/schemas/MaterialRequestStatus'
+        desiredDeliveryDate:
+          type: string
+          format: date
+        itemCount:
+          type: integer
+          minimum: 1
+          maximum: 100
+        createdAt:
+          $ref: '#/components/schemas/Timestamp'
+        version:
+          type: integer
+          format: int64
+    MaterialRequestPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/MaterialRequestSummary'
+        nextCursor:
+          type: string
+          nullable: true
+          description: Курсор наступної сторінки; `null` — сторінка остання
     MaterialRequestDecision:
       oneOf:
         - $ref: '#/components/schemas/ApproveDecision'
@@ -1064,6 +1225,67 @@ components:
             additionalProperties: false
       additionalProperties: false
 
+    MediaFile:
+      type: object
+      required: [contentType, contentLength, sha256]
+      properties:
+        contentType:
+          type: string
+          enum: [image/jpeg, image/png, image/webp]
+        contentLength:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 10485760
+          description: Розмір файлу в байтах, ≤ 10 МБ (SRS-FUN-27)
+        sha256:
+          type: string
+          pattern: '^[A-Za-z0-9+/]{43}=$'
+          description: Контрольна сума SHA-256 у base64 (заголовок `x-amz-checksum-sha256`); зберігається в `progress_media.sha256` у hex
+      additionalProperties: false
+    MediaUploadRequest:
+      type: object
+      required: [siteId, files]
+      properties:
+        siteId:
+          $ref: '#/components/schemas/Uuid'
+        files:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/MediaFile'
+      additionalProperties: false
+    MediaUpload:
+      type: object
+      required: [mediaId, uploadUrl, method, requiredHeaders, expiresAt]
+      properties:
+        mediaId:
+          $ref: '#/components/schemas/Uuid'
+        uploadUrl:
+          type: string
+          format: uri
+          description: Presigned URL Object Storage; не логується і не зберігається клієнтом після завантаження
+        method:
+          type: string
+          enum: [PUT]
+        requiredHeaders:
+          type: object
+          description: Заголовки, включені в підпис (`Content-Type`, `Content-Length`, `x-amz-checksum-sha256`)
+          additionalProperties:
+            type: string
+        expiresAt:
+          $ref: '#/components/schemas/Timestamp'
+    MediaUploadResponse:
+      type: object
+      required: [uploads]
+      properties:
+        uploads:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/MediaUpload'
     ProblemCode:
       type: string
       enum:
@@ -1086,6 +1308,7 @@ components:
         - VERSION_CONFLICT
         - PRECONDITION_REQUIRED
         - ITEMS_MISMATCH
+        - PAYLOAD_TOO_LARGE
         - RATE_LIMITED
         - SERVICE_UNAVAILABLE
         - INTERNAL_ERROR

@@ -1,5 +1,7 @@
 # Bricklayers: розподілена платформа управління будівельним проєктом
 
+[![Docs Quality Gate](https://github.com/OleksandrHelevan/F2-diploma-project-OH/actions/workflows/docs-linter.yml/badge.svg)](https://github.com/OleksandrHelevan/F2-diploma-project-OH/actions/workflows/docs-linter.yml)
+
 **Студент:** Гелеван Олександр Віталійович
 **Науковий керівник:** Валь Олександр Олександрович
 **Спеціальність:** F2 Інженерія програмного забезпечення
@@ -22,13 +24,16 @@
 
 ## Структура документації
 
+**Зведений моноліт пояснювальної записки (Розділи 1–2, Google Docs):** [F2_Diploma_Helevan](ВСТАВИТИ_ПОСИЛАННЯ_НА_GOOGLE_DOCS)
+
 Навігація та зведена матриця NFRs: [docs/README.md](docs/README.md)
 
 - [Вступ](docs/0_intro.md)
 - [Розділ 1. Аналіз предметної області та постановка задачі дослідження](docs/1_analysis.md)
 - [Специфікація вимог (SRS, ISO/IEC/IEEE 29148)](docs/srs.md)
-- [Розділ 2. Проєктування: C4 Model, ADR, моделі даних, API, алгоритми](docs/2_design.md)
+- [Розділ 2. Обґрунтування архітектурних рішень та проєктування системи](docs/2_design.md)
 - [API-контракт (OpenAPI 3.0.3)](docs/api/openapi.yaml)
+- [Модель прецедентів StarUML](docs/uml/use-case-model.mdj)
 - [Architecture Decision Records](docs/adr/README.md)
 - [Розділ 3. Реалізація та тестування](docs/3_implementation.md)
 - [Висновки](docs/4_conclusions.md)

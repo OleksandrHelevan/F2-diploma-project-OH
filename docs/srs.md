@@ -4,7 +4,7 @@
 | --- | --- |
 | Система | Bricklayers — розподілена платформа управління будівельним проєктом (PWA) |
 | Стандарт | ISO/IEC/IEEE 29148:2018 (Software Requirements Specification) |
-| Версія | 1.1 (24.11.2026: SRS-FUN-18, SRS-FUN-20, SRS-NFR-QUAL-04 узгоджено за результатами інтеграційного аудиту, [2_design.md#integration-audit](./2_design.md#integration-audit)) |
+| Версія | 1.2 (07.12.2026: трасування вимог на контур безпеки, топологію API і прецеденти; номери підрозділів узгоджено з консолідованим Розділом 2). Попередня: 1.1 (24.11.2026: SRS-FUN-18, SRS-FUN-20, SRS-NFR-QUAL-04 узгоджено за результатами [інтеграційного аудиту](./2_design.md#integration-audit)) |
 | Статус | Approved |
 | Дата | 10.11.2026 |
 | Автор | Гелеван О. В. |
@@ -257,7 +257,9 @@ Bricklayers автоматизує три облікові контури буд
 | SRS-FUN-29 | notification-service, Apache Kafka ([ADR-001](./adr/0001-choice-of-technology.md)) |
 | SRS-FUN-30 | PWA Client |
 
-Деталізацію вимог до рівня даних, контрактів і алгоритмів наведено в [2_design.md](./2_design.md): SRS-FUN-06 – SRS-FUN-14 → `attendance_db` ([2.4.3](./2_design.md#erd-attendance)), операції тегу `Attendance` ([openapi.yaml](./api/openapi.yaml)), [алгоритм check-in](./2_design.md#algorithm-checkin); SRS-FUN-15 – SRS-FUN-21 → `order_db` ([2.4.4](./2_design.md#erd-order)), операції тегу `Material Requests`, [алгоритм Saga](./2_design.md#algorithm-saga); SRS-FUN-24 – SRS-FUN-26 → `ai_db` ([2.4.5](./2_design.md#erd-other)), [алгоритм LLM-оцінки](./2_design.md#algorithm-llm).
+Деталізацію вимог до рівня даних, контрактів і алгоритмів наведено в [2_design.md](./2_design.md): SRS-FUN-06 – SRS-FUN-14 → `attendance_db` ([2.7.3](./2_design.md#erd-attendance)), операції тегу `Attendance` ([openapi.yaml](./api/openapi.yaml)), [алгоритм check-in](./2_design.md#algorithm-checkin); SRS-FUN-15 – SRS-FUN-21 → `order_db` ([2.7.4](./2_design.md#erd-order)), операції тегу `Material Requests`, [алгоритм Saga](./2_design.md#algorithm-saga); SRS-FUN-24 – SRS-FUN-26 → `ai_db` ([2.7.5](./2_design.md#erd-other)), [алгоритм LLM-оцінки](./2_design.md#algorithm-llm).
+
+Механізми забезпечення вимог безпеки SRS-NFR-SEC-01 – SRS-NFR-SEC-09 і SRS-NFR-PRIV-05 специфіковано в [2.4. Контур безпеки](./2_design.md#appsec); маршрути API з ролями й обмеженнями — у [карті маршрутів 2.5.5](./2_design.md#api-topology); поведінку SRS-FUN-07, SRS-FUN-08, SRS-FUN-14 деталізує прецедент [UC-01](./2_design.md#uc-01), SRS-FUN-17, SRS-FUN-18, SRS-FUN-20 — [UC-02](./2_design.md#uc-02), SRS-FUN-18 – SRS-FUN-20 — [UC-03](./2_design.md#uc-03).
 
 ## 7. Glossary (Глосарій)
 
