@@ -1,0 +1,1353 @@
+openapi: 3.0.3
+info:
+  title: Bricklayers Public API
+  version: 1.2.0
+  description: |
+    Контракт взаємодії **PWA Client → Ingress → API Gateway → доменні сервіси** (C4 Level 2).
+    Специфікація охоплює два критичні бізнес-сценарії:
+
+    * **Attendance** (attendance-service): згода на обробку геоданих, QR-сесії, check-in з геопросторовою
+      верифікацією, check-out, пакети геокоординат. Вимоги SRS-FUN-06 – SRS-FUN-14.
+    * **Material requests** (order-service): створення заявки з `Idempotency-Key`, список заявок об'єкта
+      з курсорною пагінацією, погодження/відхилення з оптимістичним блокуванням (`ETag` / `If-Match`),
+      підтвердження цін постачальником (крок Saga), приймання поставки. Вимоги SRS-FUN-15 – SRS-FUN-21.
+    * **Progress Reports** (report-service): видача presigned URL для прямого завантаження зображень
+      записів прогресу в Object Storage (MinIO, S3 API). Вимога SRS-FUN-27.
+
+    **Автентифікація.** Access-токен JWT (RS256), отриманий у Keycloak за OAuth 2.0 Authorization Code + PKCE,
+    передається в заголовку `Authorization: Bearer`. API Gateway валідує підпис за JWKS і виконує грубозернисту
+    RBAC-перевірку; сервіс-власник повторно валідує токен і перевіряє належність ресурсу до об'єкта
+    користувача (SRS-FUN-02, SRS-FUN-03).
+
+    **Помилки.** Усі відповіді 4xx/5xx мають формат RFC 9457 Problem Details (`application/problem+json`)
+    з машинночитаним полем `code`.
+
+    **Rate limiting.** 20 запитів/с на користувача (burst 40); check-in — 5 спроб/хв (SRS-NFR-SEC-03).
+    Перевищення повертає 429 з `Retry-After`.
+
+    **Розмір запиту.** Тіло JSON-запиту обмежено 64 KiB на Ingress Controller (`proxy-body-size`) і повторно
+    в сервісі; перевищення повертає 413 `PAYLOAD_TOO_LARGE`. Бінарні файли через API не передаються:
+    клієнт отримує presigned URL і завантажує файл безпосередньо в Object
+    Storage; розмір і тип файлу зафіксовано в підписі URL (`createProgressMediaUploadUrls`).
+
+    **Пагінація.** Операції-списки використовують курсорну пагінацію: `limit` (1–50, за замовчуванням 20) і
+    непрозорий `cursor`; відповідь містить `nextCursor` (`null` на останній сторінці).
+
+    **CORS.** PWA-клієнт і API обслуговуються з одного origin (`https://{host}`), тому крос-доменні запити до API
+    не потрібні: API Gateway не повертає `Access-Control-Allow-Origin` для сторонніх origin. Виняток — профіль
+    dev (`http://localhost:5173`, Vite): методи `GET`, `POST`; заголовки `Authorization`, `Content-Type`,
+    `Idempotency-Key`, `If-Match`, `If-None-Match`, `traceparent`; відкриті заголовки `ETag`, `Location`,
+    `Retry-After`, `Idempotent-Replayed`; `Access-Control-Max-Age: 600`; без `Allow-Credentials`.
+    Object Storage має окремий origin, його CORS-політика дозволяє лише `PUT` з origin PWA-клієнта.
+
+    **Доступ до об'єктів.** Ресурс, який не належить об'єктам користувача, повертає 404 `NOT_FOUND`, а не 403,
+    щоб не розкривати факт його існування (OWASP API1:2023 BOLA). Ідентифікатор користувача ніколи не
+    передається в параметрах чи тілі запиту: він визначається з claim `sub` access-токена.
+
+    **Типи.** Ідентифікатори — UUID; час — RFC 3339 у UTC; грошові величини та кількості передаються рядком
+    з фіксованою кількістю знаків після коми для точного відображення в `numeric(14,2)` / `numeric(12,3)`.
+  contact:
+    name: Гелеван О. В.
+  license:
+    name: Proprietary (diploma project)
+    url: https://github.com/OleksandrHelevan/F2-diploma-project-OH
+servers:
+  - url: https://{host}/api/v1
+    description: Ingress Controller кластера Kubernetes
+    variables:
+      host:
+        default: bricklayers.local
+        description: bricklayers.local (minikube) або staging-домен
+security:
+  - bearerAuth: []
+tags:
+  - name: Attendance
+    description: Облік присутності з геопросторовою верифікацією (attendance-service)
+  - name: Material Requests
+    description: Заявки на матеріали та кроки Saga (order-service)
+  - name: Progress Reports
+    description: Зображення записів прогресу, presigned URL Object Storage (report-service)
+
+paths:
+  /me/geo-consents:
+    post:
+      tags: [Attendance]
+      operationId: grantGeoConsent
+      summary: Надати згоду на обробку геоданих
+      description: |
+        Фіксує згоду поточного користувача з указаною версією політики обробки геоданих.
+        Повторний виклик з тією самою версією повертає наявний запис (200).
+        Ролі: WORKER, FOREMAN. Вимога SRS-FUN-14.
+      x-roles: [WORKER, FOREMAN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GeoConsentRequest'
+      responses:
+        '201':
+          description: Згоду зафіксовано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GeoConsent'
+        '200':
+          description: Згода з цією версією політики вже існує
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GeoConsent'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /sites/{siteId}/qr-sessions:
+    post:
+      tags: [Attendance]
+      operationId: createQrSession
+      summary: Згенерувати QR-сесію для об'єкта
+      description: |
+        Створює QR-сесію, прив'язану до одного об'єкта. Токен повертається лише в цій відповіді;
+        у БД зберігається SHA-256 токена. Ролі: FOREMAN (призначений на об'єкт). Вимога SRS-FUN-06.
+      x-roles: [FOREMAN]
+      parameters:
+        - $ref: '#/components/parameters/SiteId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QrSessionCreateRequest'
+      responses:
+        '201':
+          description: QR-сесію створено
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QrSession'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /sites/{siteId}/material-requests:
+    get:
+      tags: [Material Requests]
+      operationId: listSiteMaterialRequests
+      summary: Список заявок об'єкта
+      description: |
+        Повертає заявки об'єкта в порядку спадання `createdAt` (ключ курсора — `createdAt`, `id`).
+        Позиції заявки не повертаються; повне подання — `getMaterialRequest`. Об'єкт, на який користувач
+        не призначений, повертає 404. Ролі: FOREMAN, CUSTOMER (призначені на `siteId`), SUPERADMIN.
+        Вимоги SRS-FUN-15, SRS-FUN-18.
+      x-roles: [FOREMAN, CUSTOMER, SUPERADMIN]
+      parameters:
+        - $ref: '#/components/parameters/SiteId'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - name: status
+          in: query
+          required: false
+          description: Фільтр за статусом заявки
+          schema:
+            $ref: '#/components/schemas/MaterialRequestStatus'
+      responses:
+        '200':
+          description: Сторінка заявок
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaterialRequestPage'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /work-sessions:
+    post:
+      tags: [Attendance]
+      operationId: checkIn
+      summary: Check-in — відкрити робочу сесію
+      description: |
+        Відкриває робочу сесію за умови: чинний токен QR-сесії, наявність згоди на обробку геоданих,
+        активне призначення на об'єкт, незаблокований акаунт, точність GPS ≤ 50 м і належність точки
+        полігону геозони з урахуванням точності (`ST_Covers`). Алгоритм — розділ 2.6.7.
+        Ролі: WORKER. Вимоги SRS-FUN-07, SRS-FUN-08, SRS-FUN-14. Rate limit: 5 спроб/хв.
+      x-roles: [WORKER]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckInRequest'
+            examples:
+              valid:
+                summary: Check-in у межах геозони
+                value:
+                  qrToken: NWnv7H7Dl-ZGBuMQjaJPswuSoqnZNKArxAXxnH1W0L8
+                  location:
+                    latitude: 50.450123
+                    longitude: 30.523456
+                    accuracyM: 12.5
+                    recordedAt: '2026-11-24T06:58:12Z'
+      responses:
+        '201':
+          description: Робочу сесію відкрито
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkSession'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: |
+            `SITE_ACCESS_DENIED` — користувач не призначений на об'єкт QR-сесії;
+            `USER_BLOCKED` — акаунт заблоковано; `GEO_CONSENT_REQUIRED` — відсутня згода (SRS-FUN-14).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: '`ACTIVE_SESSION_EXISTS` — у користувача вже є активна сесія (SRS-FUN-08)'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '422':
+          description: |
+            `QR_TOKEN_INVALID`, `QR_TOKEN_EXPIRED`, `SITE_NOT_ACTIVE`,
+            `OUTSIDE_GEOFENCE` — точка з радіусом точності не покривається геозоною.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                outsideGeofence:
+                  value:
+                    type: https://bricklayers.local/problems/outside-geofence
+                    title: Location is outside the site geofence
+                    status: 422
+                    code: OUTSIDE_GEOFENCE
+                    detail: Point with accuracy 12.5 m is not covered by geofence of site 0193a1b2-7c4d-7e5f-8a9b-0c1d2e3f4a5b
+                    instance: /api/v1/work-sessions
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /me/work-sessions/active:
+    get:
+      tags: [Attendance]
+      operationId: getActiveWorkSession
+      summary: Отримати активну робочу сесію поточного користувача
+      description: Читання з Redis (cache-aside) з резервним читанням PostgreSQL. Ролі — WORKER. Вимога SRS-NFR-PERF-05.
+      x-roles: [WORKER]
+      responses:
+        '200':
+          description: Активна сесія
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkSession'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /work-sessions/{sessionId}/check-out:
+    post:
+      tags: [Attendance]
+      operationId: checkOut
+      summary: Check-out — закрити робочу сесію
+      description: |
+        Закриває активну сесію власника токена та фіксує координати check-out. Перебування поза геозоною
+        під час check-out не блокує операцію: точка зберігається для аналізу. `POST` на підресурс-дію обрано
+        замість `PATCH status`, оскільки операція не є довільною зміною поля, а запускає доменний сценарій
+        з вхідними координатами. Ролі: WORKER. Вимога SRS-FUN-09.
+      x-roles: [WORKER]
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckOutRequest'
+      responses:
+        '200':
+          description: Сесію закрито
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkSession'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: '`SESSION_NOT_ACTIVE` — сесію вже закрито (користувачем, автоматично або через блокування)'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /work-sessions/{sessionId}/locations:
+    post:
+      tags: [Attendance]
+      operationId: submitLocationBatch
+      summary: Передати пакет геокоординат активної сесії
+      description: |
+        Приймає від 1 до 10 точок. Точка з `recordedAt`, що вже збережена для сесії, вважається дублікатом
+        повторної відправки та не змінює стан (PK `location_sample (session_id, recorded_at)`).
+        Координати поза інтервалом check-in – check-out не приймаються (SRS-NFR-PRIV-01).
+        Ролі: WORKER. Вимоги SRS-FUN-11, SRS-NFR-PERF-04.
+      x-roles: [WORKER]
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LocationBatchRequest'
+      responses:
+        '202':
+          description: Пакет прийнято
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LocationBatchResult'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: '`SESSION_NOT_ACTIVE` — клієнт повинен зупинити `watchPosition`'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /material-requests:
+    post:
+      tags: [Material Requests]
+      operationId: createMaterialRequest
+      summary: Створити заявку на матеріали
+      description: |
+        Створює заявку зі статусом `CREATED`. Заголовок `Idempotency-Key` обов'язковий: повтор із тим самим
+        ключем і тілом протягом 24 год повертає збережений результат (200, `Idempotent-Replayed: true`);
+        повтор із тим самим ключем та іншим тілом — 422 `IDEMPOTENCY_KEY_REUSED`.
+        Ролі: FOREMAN (призначений на `siteId`). Вимоги SRS-FUN-15, SRS-FUN-16.
+      x-roles: [FOREMAN]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MaterialRequestCreate'
+      responses:
+        '201':
+          description: Заявку створено
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaterialRequest'
+        '200':
+          description: Повтор запиту з тим самим ключем; повернуто результат першого виконання
+          headers:
+            Idempotent-Replayed:
+              description: Ознака повернення збереженого результату
+              schema:
+                type: boolean
+                enum: [true]
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaterialRequest'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: '`IDEMPOTENCY_REQUEST_IN_PROGRESS` — запит із цим ключем ще виконується'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /material-requests/{requestId}:
+    get:
+      tags: [Material Requests]
+      operationId: getMaterialRequest
+      summary: Отримати заявку
+      description: |
+        Повертає заявку з позиціями та поточним статусом Saga. Заголовок `ETag` містить версію агрегату
+        (`material_request.version`) для подальшого `If-Match`. Ролі: FOREMAN, CUSTOMER (об'єкта),
+        SUPPLIER (адресат заявки), SUPERADMIN.
+      x-roles: [FOREMAN, CUSTOMER, SUPPLIER, SUPERADMIN]
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: Заявка
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaterialRequest'
+        '304':
+          description: Версія не змінилася (`If-None-Match` збігається з `ETag`)
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /material-requests/{requestId}/decision:
+    post:
+      tags: [Material Requests]
+      operationId: decideMaterialRequest
+      summary: Погодити або відхилити заявку
+      description: |
+        Дозволено для статусів `CREATED` та `REAPPROVAL_REQUIRED`. `APPROVE` запускає (або відновлює) Saga
+        і переводить заявку в `APPROVED` → `SENT_TO_SUPPLIER`; `REJECT` з обов'язковим коментарем переводить
+        у `REJECTED` (з `CREATED`) або `CANCELLED` (з `REAPPROVAL_REQUIRED`).
+        Заголовок `If-Match` обов'язковий. Ролі: CUSTOMER об'єкта. Вимоги SRS-FUN-17, SRS-FUN-18, SRS-FUN-20.
+      x-roles: [CUSTOMER]
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MaterialRequestDecision'
+      responses:
+        '200':
+          description: Рішення застосовано
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaterialRequest'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /supplier-orders/{orderId}/confirmation:
+    post:
+      tags: [Material Requests]
+      operationId: confirmSupplierOrder
+      summary: Підтвердити замовлення та ціни (постачальник)
+      description: |
+        Крок Saga «Підтвердження постачальником». Набір `requestItemId` повинен збігатися з позиціями заявки.
+        Сервіс фіксує снапшот ціни кожної позиції (SRS-FUN-19) і обчислює відхилення
+        `deviationPct[i] := |confirmed[i] − requested[i]| / requested[i] × 100`. Якщо хоча б одне відхилення
+        перевищує `priceTolerancePct`, замовлення скасовується компенсуючою транзакцією, а заявка переходить
+        у `REAPPROVAL_REQUIRED` (SRS-FUN-20). Алгоритм — розділ 2.6.8. Ролі: SUPPLIER — адресат замовлення.
+      x-roles: [SUPPLIER]
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupplierOrderConfirmation'
+      responses:
+        '200':
+          description: Ціни зафіксовано; `requestStatus` = `CONFIRMED` або `REAPPROVAL_REQUIRED`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierOrderConfirmationResult'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /material-requests/{requestId}/acceptance:
+    post:
+      tags: [Material Requests]
+      operationId: acceptDelivery
+      summary: Прийняти поставку
+      description: |
+        Реєструє фактичну кількість кожної позиції. Якщо для всіх позицій `quantityAccepted = quantityRequested`,
+        заявка переходить у `ACCEPTED`, інакше — у `ACCEPTED_WITH_DISCREPANCY`. Дозволено для статусу `CONFIRMED`.
+        Заголовок `If-Match` обов'язковий. Ролі: FOREMAN об'єкта. Вимога SRS-FUN-21.
+      x-roles: [FOREMAN]
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeliveryAcceptance'
+      responses:
+        '200':
+          description: Поставку прийнято
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaterialRequest'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /progress-media/upload-urls:
+    post:
+      tags: [Progress Reports]
+      operationId: createProgressMediaUploadUrls
+      summary: Отримати presigned URL для завантаження зображень запису прогресу
+      description: |
+        Резервує записи `progress_media` зі статусом `PENDING_UPLOAD` і повертає для кожного файлу presigned URL
+        методу `PUT` з терміном дії 5 хв. Підпис URL фіксує `Content-Type`, `Content-Length` і контрольну суму
+        SHA-256, тому Object Storage відхиляє файл іншого типу, розміру чи вмісту. До 10 файлів розміром
+        ≤ 10 МБ (10 485 760 байт) кожен. Зображення, не прив'язані до запису прогресу протягом 24 год,
+        видаляються плановим завданням. Ролі: FOREMAN, призначений на `siteId`. Вимога SRS-FUN-27.
+      x-roles: [FOREMAN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MediaUploadRequest'
+      responses:
+        '201':
+          description: Зображення зарезервовано, URL видано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MediaUploadResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Access-токен JWT, підписаний RS256 (Keycloak realm `bricklayers`), строк дії 15 хв (SRS-NFR-SEC-01).
+        Claims: `sub` (UUID користувача), `realm_access.roles` (одна з ролей SUPERADMIN, CUSTOMER, FOREMAN,
+        WORKER, SUPPLIER), `exp`, `iss`, `aud` = `bricklayers-api`.
+    oidc:
+      type: openIdConnect
+      openIdConnectUrl: https://bricklayers.local/auth/realms/bricklayers/.well-known/openid-configuration
+      description: Authorization Code Flow + PKCE для PWA-клієнта (SRS-FUN-01)
+
+  parameters:
+    SiteId:
+      name: siteId
+      in: path
+      required: true
+      description: Ідентифікатор об'єкта
+      schema:
+        $ref: '#/components/schemas/Uuid'
+    SessionId:
+      name: sessionId
+      in: path
+      required: true
+      description: Ідентифікатор робочої сесії
+      schema:
+        $ref: '#/components/schemas/Uuid'
+    RequestId:
+      name: requestId
+      in: path
+      required: true
+      description: Ідентифікатор заявки на матеріали
+      schema:
+        $ref: '#/components/schemas/Uuid'
+    OrderId:
+      name: orderId
+      in: path
+      required: true
+      description: Ідентифікатор замовлення постачальнику (спроба Saga)
+      schema:
+        $ref: '#/components/schemas/Uuid'
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: UUID, згенерований клієнтом для кожної нової заявки; зберігається 24 год (SRS-FUN-16)
+      schema:
+        $ref: '#/components/schemas/Uuid'
+    IfMatch:
+      name: If-Match
+      in: header
+      required: true
+      description: Значення `ETag` з останнього читання заявки (оптимістичне блокування)
+      schema:
+        type: string
+        pattern: '^"\d{1,19}"$'
+        example: '"7"'
+    IfNoneMatch:
+      name: If-None-Match
+      in: header
+      required: false
+      description: Значення `ETag` для умовного читання
+      schema:
+        type: string
+        pattern: '^"\d{1,19}"$'
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: Кількість елементів сторінки
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+        default: 20
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: Непрозорий курсор з `nextCursor` попередньої сторінки (base64url, підписаний сервером)
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9_-]{16,256}$'
+
+  headers:
+    Location:
+      description: URI створеного ресурсу
+      schema:
+        type: string
+        format: uri-reference
+    ETag:
+      description: Версія агрегату в лапках (`material_request.version`)
+      schema:
+        type: string
+        pattern: '^"\d{1,19}"$'
+        example: '"8"'
+    RetryAfter:
+      description: Кількість секунд до повторної спроби
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 3600
+
+  responses:
+    BadRequest:
+      description: '`VALIDATION_FAILED` — тіло, параметри або заголовки не відповідають схемі; деталі в `errors`'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: https://bricklayers.local/problems/validation-failed
+            title: Request validation failed
+            status: 400
+            code: VALIDATION_FAILED
+            traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+            errors:
+              - field: location.accuracyM
+                message: must be less than or equal to 50
+    Unauthorized:
+      description: '`UNAUTHENTICATED` — токен відсутній, прострочений або має недійсний підпис'
+      headers:
+        WWW-Authenticate:
+          description: 'Bearer error="invalid_token" (RFC 6750)'
+          schema:
+            type: string
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Forbidden:
+      description: '`FORBIDDEN` — роль не дозволяє операцію; `SITE_ACCESS_DENIED` — користувач не призначений на об''єкт, переданий у тілі запиту; `USER_BLOCKED` — акаунт заблоковано'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: '`NOT_FOUND` — ресурс не існує або не належить об''єктам, на які призначено користувача (захист від BOLA/IDOR)'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Conflict:
+      description: '`INVALID_STATE_TRANSITION` — операція недопустима в поточному статусі заявки або замовлення'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    PreconditionFailed:
+      description: '`VERSION_CONFLICT` — `If-Match` не збігається з поточною версією; клієнт повинен перечитати ресурс'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    PreconditionRequired:
+      description: '`PRECONDITION_REQUIRED` — відсутній заголовок `If-Match`'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    UnprocessableEntity:
+      description: |
+        Бізнес-правило порушено: `IDEMPOTENCY_KEY_REUSED`, `ITEMS_MISMATCH`, `SITE_NOT_ACTIVE`,
+        `QR_TOKEN_INVALID`, `QR_TOKEN_EXPIRED`, `OUTSIDE_GEOFENCE`
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    PayloadTooLarge:
+      description: '`PAYLOAD_TOO_LARGE` — тіло запиту перевищує 64 KiB (Ingress Controller, сервіс)'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    TooManyRequests:
+      description: '`RATE_LIMITED` — перевищено ліміт запитів API Gateway (SRS-NFR-SEC-03)'
+      headers:
+        Retry-After:
+          $ref: '#/components/headers/RetryAfter'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    InternalError:
+      description: '`INTERNAL_ERROR` — непередбачена помилка; стек-трейс і SQL не повертаються, `traceId` для пошуку в Jaeger/Loki'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    ServiceUnavailable:
+      description: '`SERVICE_UNAVAILABLE` — тимчасова недоступність PostgreSQL або перевантаження; повтор після `Retry-After`'
+      headers:
+        Retry-After:
+          $ref: '#/components/headers/RetryAfter'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+
+  schemas:
+    Uuid:
+      type: string
+      format: uuid
+      example: 0193a1b2-7c4d-7e5f-8a9b-0c1d2e3f4a5b
+    Timestamp:
+      type: string
+      format: date-time
+      description: RFC 3339, UTC
+      example: '2026-11-24T06:58:12Z'
+    Money:
+      type: string
+      pattern: '^(0|[1-9]\d{0,11})\.\d{2}$'
+      description: Десяткове число з 2 знаками після коми; відповідає numeric(14,2)
+      example: '1250.00'
+    Quantity:
+      type: string
+      pattern: '^(0|[1-9]\d{0,8})(\.\d{1,3})?$'
+      description: Десяткове число до 3 знаків після коми; відповідає numeric(12,3)
+      example: '12.500'
+    Percent:
+      type: string
+      pattern: '^(0|[1-9]\d{0,2})\.\d{2}$'
+      description: Відсоток з 2 знаками після коми; відповідає numeric(5,2) / numeric(7,2)
+      example: '5.00'
+    CurrencyCode:
+      type: string
+      pattern: '^[A-Z]{3}$'
+      description: ISO 4217
+      example: UAH
+
+    GeoPoint:
+      type: object
+      description: Точка WGS 84, отримана Web Geolocation API
+      required: [latitude, longitude, accuracyM, recordedAt]
+      properties:
+        latitude:
+          type: number
+          format: double
+          minimum: -90
+          maximum: 90
+        longitude:
+          type: number
+          format: double
+          minimum: -180
+          maximum: 180
+        accuracyM:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 50
+          description: Радіус точності, м (SRS-FUN-07); зберігається як numeric(5,1)
+        recordedAt:
+          $ref: '#/components/schemas/Timestamp'
+      additionalProperties: false
+
+    GeoConsentRequest:
+      type: object
+      required: [policyVersion]
+      properties:
+        policyVersion:
+          type: string
+          pattern: '^\d{1,3}\.\d{1,3}$'
+          maxLength: 16
+          example: '1.0'
+      additionalProperties: false
+    GeoConsent:
+      type: object
+      required: [userId, policyVersion, grantedAt]
+      properties:
+        userId:
+          $ref: '#/components/schemas/Uuid'
+        policyVersion:
+          type: string
+          maxLength: 16
+        grantedAt:
+          $ref: '#/components/schemas/Timestamp'
+
+    QrSessionCreateRequest:
+      type: object
+      properties:
+        ttlMinutes:
+          type: integer
+          minimum: 5
+          maximum: 60
+          description: Якщо не задано — значення `site.qr_ttl_default_min` (за замовчуванням 15)
+      additionalProperties: false
+    QrSession:
+      type: object
+      required: [id, siteId, token, issuedAt, expiresAt]
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        siteId:
+          $ref: '#/components/schemas/Uuid'
+        token:
+          type: string
+          pattern: '^[A-Za-z0-9_-]{43}$'
+          description: 256-бітний випадковий токен у base64url; кодується в QR-код
+        issuedAt:
+          $ref: '#/components/schemas/Timestamp'
+        expiresAt:
+          $ref: '#/components/schemas/Timestamp'
+
+    CheckInRequest:
+      type: object
+      required: [qrToken, location]
+      properties:
+        qrToken:
+          type: string
+          pattern: '^[A-Za-z0-9_-]{43}$'
+        location:
+          $ref: '#/components/schemas/GeoPoint'
+      additionalProperties: false
+    CheckOutRequest:
+      type: object
+      required: [location]
+      properties:
+        location:
+          $ref: '#/components/schemas/GeoPoint'
+      additionalProperties: false
+    WorkSessionStatus:
+      type: string
+      enum: [ACTIVE, CLOSED, PENDING_CONFIRMATION, CONFIRMED]
+      description: Відповідає CHECK-обмеженню `work_session.status`
+    WorkSession:
+      type: object
+      required: [id, userId, siteId, status, checkInAt, version]
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        userId:
+          $ref: '#/components/schemas/Uuid'
+        siteId:
+          $ref: '#/components/schemas/Uuid'
+        status:
+          $ref: '#/components/schemas/WorkSessionStatus'
+        checkInAt:
+          $ref: '#/components/schemas/Timestamp'
+        checkOutAt:
+          type: string
+          format: date-time
+          nullable: true
+        workedSeconds:
+          type: integer
+          format: int32
+          minimum: 0
+          nullable: true
+        closeReason:
+          type: string
+          enum: [USER, AUTO_12H, USER_BLOCKED]
+          nullable: true
+        version:
+          type: integer
+          format: int64
+    LocationBatchRequest:
+      type: object
+      required: [points]
+      properties:
+        points:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/GeoPoint'
+      additionalProperties: false
+    LocationBatchResult:
+      type: object
+      required: [accepted, duplicates]
+      properties:
+        accepted:
+          type: integer
+          minimum: 0
+          maximum: 10
+        duplicates:
+          type: integer
+          minimum: 0
+          maximum: 10
+
+    MaterialRequestStatus:
+      type: string
+      enum:
+        - CREATED
+        - APPROVED
+        - REJECTED
+        - SENT_TO_SUPPLIER
+        - CONFIRMED
+        - REAPPROVAL_REQUIRED
+        - ACCEPTED
+        - ACCEPTED_WITH_DISCREPANCY
+        - CANCELLED
+      description: Стан Saga заявки (SRS-FUN-18); відповідає CHECK-обмеженню `material_request.status`
+    MaterialRequestItemCreate:
+      type: object
+      required: [catalogItemId, quantity, unitPrice]
+      properties:
+        catalogItemId:
+          $ref: '#/components/schemas/Uuid'
+        quantity:
+          $ref: '#/components/schemas/Quantity'
+        unitPrice:
+          $ref: '#/components/schemas/Money'
+      additionalProperties: false
+    MaterialRequestCreate:
+      type: object
+      required: [siteId, supplierId, desiredDeliveryDate, currency, items]
+      properties:
+        siteId:
+          $ref: '#/components/schemas/Uuid'
+        supplierId:
+          $ref: '#/components/schemas/Uuid'
+        desiredDeliveryDate:
+          type: string
+          format: date
+          description: Не раніше наступного календарного дня
+        currency:
+          $ref: '#/components/schemas/CurrencyCode'
+        items:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/MaterialRequestItemCreate'
+      additionalProperties: false
+    MaterialRequestItem:
+      type: object
+      required: [id, catalogItemId, quantityRequested, unitPriceRequested]
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        catalogItemId:
+          $ref: '#/components/schemas/Uuid'
+        quantityRequested:
+          $ref: '#/components/schemas/Quantity'
+        unitPriceRequested:
+          $ref: '#/components/schemas/Money'
+        quantityAccepted:
+          type: string
+          pattern: '^(0|[1-9]\d{0,8})(\.\d{1,3})?$'
+          nullable: true
+        quantityDiscrepancy:
+          type: string
+          pattern: '^-?(0|[1-9]\d{0,8})(\.\d{1,3})?$'
+          nullable: true
+          description: quantityAccepted − quantityRequested (SRS-FUN-21)
+    MaterialRequest:
+      type: object
+      required: [id, siteId, foremanId, supplierId, status, desiredDeliveryDate, currency, priceTolerancePct, items, createdAt, updatedAt, version]
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        siteId:
+          $ref: '#/components/schemas/Uuid'
+        foremanId:
+          $ref: '#/components/schemas/Uuid'
+        supplierId:
+          $ref: '#/components/schemas/Uuid'
+        status:
+          $ref: '#/components/schemas/MaterialRequestStatus'
+        desiredDeliveryDate:
+          type: string
+          format: date
+        currency:
+          $ref: '#/components/schemas/CurrencyCode'
+        priceTolerancePct:
+          $ref: '#/components/schemas/Percent'
+        items:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/MaterialRequestItem'
+        activeSupplierOrderId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Поточне замовлення постачальнику зі статусом PENDING
+        decisionComment:
+          type: string
+          maxLength: 1000
+          nullable: true
+        decidedAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          $ref: '#/components/schemas/Timestamp'
+        updatedAt:
+          $ref: '#/components/schemas/Timestamp'
+        version:
+          type: integer
+          format: int64
+    MaterialRequestSummary:
+      type: object
+      required: [id, siteId, supplierId, status, desiredDeliveryDate, itemCount, createdAt, version]
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        siteId:
+          $ref: '#/components/schemas/Uuid'
+        supplierId:
+          $ref: '#/components/schemas/Uuid'
+        status:
+          $ref: '#/components/schemas/MaterialRequestStatus'
+        desiredDeliveryDate:
+          type: string
+          format: date
+        itemCount:
+          type: integer
+          minimum: 1
+          maximum: 100
+        createdAt:
+          $ref: '#/components/schemas/Timestamp'
+        version:
+          type: integer
+          format: int64
+    MaterialRequestPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/MaterialRequestSummary'
+        nextCursor:
+          type: string
+          nullable: true
+          description: Курсор наступної сторінки; `null` — сторінка остання
+    MaterialRequestDecision:
+      oneOf:
+        - $ref: '#/components/schemas/ApproveDecision'
+        - $ref: '#/components/schemas/RejectDecision'
+      discriminator:
+        propertyName: decision
+        mapping:
+          APPROVE: '#/components/schemas/ApproveDecision'
+          REJECT: '#/components/schemas/RejectDecision'
+    ApproveDecision:
+      type: object
+      required: [decision]
+      properties:
+        decision:
+          type: string
+          enum: [APPROVE]
+        comment:
+          type: string
+          maxLength: 1000
+    RejectDecision:
+      type: object
+      required: [decision, comment]
+      properties:
+        decision:
+          type: string
+          enum: [REJECT]
+        comment:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          description: Обов'язковий коментар відхилення (SRS-FUN-17)
+    SupplierOrderConfirmation:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: object
+            required: [requestItemId, unitPrice]
+            properties:
+              requestItemId:
+                $ref: '#/components/schemas/Uuid'
+              unitPrice:
+                $ref: '#/components/schemas/Money'
+            additionalProperties: false
+      additionalProperties: false
+    SupplierOrderConfirmationResult:
+      type: object
+      required: [orderId, requestId, orderStatus, requestStatus, items]
+      properties:
+        orderId:
+          $ref: '#/components/schemas/Uuid'
+        requestId:
+          $ref: '#/components/schemas/Uuid'
+        orderStatus:
+          type: string
+          enum: [CONFIRMED, CANCELLED]
+        requestStatus:
+          type: string
+          enum: [CONFIRMED, REAPPROVAL_REQUIRED]
+        items:
+          type: array
+          items:
+            type: object
+            required: [requestItemId, requestedUnitPrice, confirmedUnitPrice, deviationPct, withinTolerance]
+            properties:
+              requestItemId:
+                $ref: '#/components/schemas/Uuid'
+              requestedUnitPrice:
+                $ref: '#/components/schemas/Money'
+              confirmedUnitPrice:
+                $ref: '#/components/schemas/Money'
+              deviationPct:
+                type: string
+                pattern: '^\d{1,5}\.\d{2}$'
+                description: Відповідає numeric(7,2) `price_snapshot.deviation_pct`
+              withinTolerance:
+                type: boolean
+    DeliveryAcceptance:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: object
+            required: [requestItemId, quantityAccepted]
+            properties:
+              requestItemId:
+                $ref: '#/components/schemas/Uuid'
+              quantityAccepted:
+                $ref: '#/components/schemas/Quantity'
+            additionalProperties: false
+      additionalProperties: false
+
+    MediaFile:
+      type: object
+      required: [contentType, contentLength, sha256]
+      properties:
+        contentType:
+          type: string
+          enum: [image/jpeg, image/png, image/webp]
+        contentLength:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 10485760
+          description: Розмір файлу в байтах, ≤ 10 МБ (SRS-FUN-27)
+        sha256:
+          type: string
+          pattern: '^[A-Za-z0-9+/]{43}=$'
+          description: Контрольна сума SHA-256 у base64 (заголовок `x-amz-checksum-sha256`); зберігається в `progress_media.sha256` у hex
+      additionalProperties: false
+    MediaUploadRequest:
+      type: object
+      required: [siteId, files]
+      properties:
+        siteId:
+          $ref: '#/components/schemas/Uuid'
+        files:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/MediaFile'
+      additionalProperties: false
+    MediaUpload:
+      type: object
+      required: [mediaId, uploadUrl, method, requiredHeaders, expiresAt]
+      properties:
+        mediaId:
+          $ref: '#/components/schemas/Uuid'
+        uploadUrl:
+          type: string
+          format: uri
+          description: Presigned URL Object Storage; не логується і не зберігається клієнтом після завантаження
+        method:
+          type: string
+          enum: [PUT]
+        requiredHeaders:
+          type: object
+          description: Заголовки, включені в підпис (`Content-Type`, `Content-Length`, `x-amz-checksum-sha256`)
+          additionalProperties:
+            type: string
+        expiresAt:
+          $ref: '#/components/schemas/Timestamp'
+    MediaUploadResponse:
+      type: object
+      required: [uploads]
+      properties:
+        uploads:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/MediaUpload'
+    ProblemCode:
+      type: string
+      enum:
+        - VALIDATION_FAILED
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - SITE_ACCESS_DENIED
+        - USER_BLOCKED
+        - GEO_CONSENT_REQUIRED
+        - NOT_FOUND
+        - ACTIVE_SESSION_EXISTS
+        - SESSION_NOT_ACTIVE
+        - QR_TOKEN_INVALID
+        - QR_TOKEN_EXPIRED
+        - OUTSIDE_GEOFENCE
+        - SITE_NOT_ACTIVE
+        - IDEMPOTENCY_KEY_REUSED
+        - IDEMPOTENCY_REQUEST_IN_PROGRESS
+        - INVALID_STATE_TRANSITION
+        - VERSION_CONFLICT
+        - PRECONDITION_REQUIRED
+        - ITEMS_MISMATCH
+        - PAYLOAD_TOO_LARGE
+        - RATE_LIMITED
+        - SERVICE_UNAVAILABLE
+        - INTERNAL_ERROR
+    FieldError:
+      type: object
+      required: [field, message]
+      properties:
+        field:
+          type: string
+          description: JSON Pointer-подібний шлях до поля
+          example: items[0].quantity
+        message:
+          type: string
+    Problem:
+      type: object
+      description: RFC 9457 Problem Details
+      required: [type, title, status, code]
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri-reference
+        code:
+          $ref: '#/components/schemas/ProblemCode'
+        traceId:
+          type: string
+          pattern: '^[0-9a-f]{32}$'
+          description: W3C trace-id для пошуку в Jaeger / Loki (SRS-NFR-OBS-03)
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldError'
